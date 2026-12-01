@@ -127,16 +127,21 @@ html.nbx-on.nbx-mobil #header_toolbar #icons a.icon {
   html.nbx-on.nbx-mobil #header_logo > a { width: clamp(84px, calc(100vw - 248px), 170px); }
 }
 
-/* Varsellista folder seg ut under headeren, i full bredde */
+/* Varsellista folder seg ut i headeren, under tallene, i full bredde, og skyver
+   resten av siden ned. Før lå den oppå siden (position: fixed), og på Android
+   gikk trykk på et varsel da ikke alltid gjennom når telefonen sto på høykant
+   (trolig fordi lista lå over menyraden, som da kan rulles sidelengs). */
+html.nbx-on.nbx-mobil #header_toolbar #inner_toolbar { align-self: stretch; }
 html.nbx-on.nbx-mobil #header_toolbar #notificationList {
-  position: fixed;
-  inset: 54px 6px auto 6px;
-  z-index: 2147483001;
+  position: static;
+  inset: auto;
+  z-index: auto;
   width: auto;
   max-width: none;
+  margin: 4px 0 0;
   box-sizing: border-box;
 }
-html.nbx-on.nbx-mobil #notificationList ul { height: auto; max-height: 60vh; }
+html.nbx-on.nbx-mobil #notificationList ul { height: auto; max-height: 60vh; overflow-y: auto; }
 html.nbx-on.nbx-mobil #notificationList ul li { float: none; }
 html.nbx-on.nbx-mobil #notificationList ul li a {
   display: block;
