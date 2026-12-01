@@ -175,6 +175,22 @@ html:not(.nbx-on) .nbx-sorter { display: none !important; }
 .nbx-kort-meta .nbx-status { color: #b35900; font-weight: 700; }
 .nbx-kort-meta .nbx-hdr { color: #7a4fb0; font-weight: 700; }
 
+/* Freeleech: hel FL får et fylt merke. Fremhevede torrenter (sidens lyseblå rad, f.eks. FL fra staben)
+   får samme lyseblå farge på kortet og en stripe til venstre, så de skiller seg ut som på siden. */
+.nbx-kort-meta .nbx-fl b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: #0e7490;
+  color: #fff;
+  font-weight: 700;
+}
+.nbx-kort-meta .nbx-fl svg { stroke-width: 2.6; }
+.nbx-kort.nbx-hl { background: #ddffff; border-color: #8fd8e2; box-shadow: inset 4px 0 0 #17a2b8; }
+.nbx-kort.nbx-hl:hover { background: #cff6fb; border-color: #5fc3d1; }
+
 /* Torrenter du allerede har i klienten (sidens ✔): grønt merke først i metalinjen */
 .nbx-kort-meta .nbx-i-klient { color: #1f8a4c; font-weight: 700; }
 .nbx-kort-meta .nbx-i-klient svg { stroke-width: 3.2; }
@@ -343,6 +359,9 @@ html.nbx-mork .nbx-kort-meta .nbx-oppfylt,
 html.nbx-mork .nbx-kort-meta .nbx-oppfylt a { color: #5cc06a !important; }
 html.nbx-mork .nbx-kort-meta .nbx-ikke-oppfylt { color: #ef6b6b; }
 html.nbx-mork .nbx-kort.nbx-owner { box-shadow: inset 3px 0 0 #9ec3ea; }
+html.nbx-mork .nbx-kort-meta .nbx-fl b { background: #22c3d6; color: #062a30; }
+html.nbx-mork .nbx-kort.nbx-hl { background: #213a3e; border-color: #2f6f78; box-shadow: inset 4px 0 0 #22c3d6; }
+html.nbx-mork .nbx-kort.nbx-hl:hover { background: #26454a; border-color: #3a8a95; }
 
 /* --- Mørkt tema for hele siden (popupen): kortene følger temaets blågrå
    farger i stedet for koksgrått. Variablene kommer fra tema-mork.css. --- */
@@ -371,6 +390,23 @@ html.nbx-tema-mork.nbx-mork .nbx-kort a.nbx-tb:hover { border-color: var(--accen
 html.nbx-tema-mork.nbx-mork .nbx-kort .nbx-tb svg { color: var(--text-muted, #7a8099); }
 html.nbx-tema-mork.nbx-mork .nbx-kort .nbx-tb-size svg { color: var(--text-link, #7aa2ff); }
 html.nbx-tema-mork.nbx-mork .nbx-kort.nbx-owner { box-shadow: inset 3px 0 0 var(--accent, #4e7cff); }
+html.nbx-tema-mork.nbx-mork .nbx-kort.nbx-hl {
+  background: color-mix(in srgb, #22c3d6 11%, var(--bg-panel, #1e2130));
+  border-color: color-mix(in srgb, #22c3d6 45%, var(--border, #2a2f45));
+  box-shadow: inset 4px 0 0 #22c3d6;
+}
+html.nbx-tema-mork.nbx-mork .nbx-kort.nbx-hl:hover { background: color-mix(in srgb, #22c3d6 16%, var(--bg-panel, #1e2130)); }
+/* Tabellvisning i mørkt tema: sidens lyseblå rad blir en mørk blågrønn rad */
+html.nbx-tema-mork table.nbx-list tr.torrent_hl,
+html.nbx-tema-mork table.nbx-list tr.torrent_hl > td { background-color: color-mix(in srgb, #22c3d6 12%, var(--bg-panel, #1e2130)) !important; }
+html.nbx-tema-mork table.nbx-list tr.torrent_hl > td:first-child { box-shadow: inset 4px 0 0 #22c3d6; }
+/* «Enda mørkere» er uten blått: fremhevede kort blir lysere grå med hvit stripe, og FL-merket hvitt som knappene */
+html.nbx-tema-morkere.nbx-mork .nbx-kort.nbx-hl { background: #18181c; border-color: #3a3b42; box-shadow: inset 4px 0 0 #eceef2; }
+html.nbx-tema-morkere.nbx-mork .nbx-kort.nbx-hl:hover { background: #222227; border-color: #4a4b53; }
+html.nbx-tema-morkere.nbx-mork .nbx-kort-meta .nbx-fl b { background: #eceef2; color: #0b0c0f; }
+html.nbx-tema-morkere table.nbx-list tr.torrent_hl,
+html.nbx-tema-morkere table.nbx-list tr.torrent_hl > td { background-color: #18181c !important; }
+html.nbx-tema-morkere table.nbx-list tr.torrent_hl > td:first-child { box-shadow: inset 4px 0 0 #eceef2; }
 html.nbx-tema-mork.nbx-mork .nbx-kort a.nbx-lastned { border-color: var(--accent-dim, #3a5cc4); background: var(--accent-dim, #3a5cc4); border-radius: var(--radius-sm, 3px); }
 html.nbx-tema-mork.nbx-mork .nbx-kort a.nbx-lastned:hover { background: var(--accent, #4e7cff); }
 /* «Enda mørkere» er uten blått: hvit «Last ned» med svart tekst, som knappene ellers */
@@ -413,6 +449,8 @@ html.nbx-str-mini .nbx-kort a.nbx-kort-navn { font-size: 12.5px; }
 html.nbx-str-mini .nbx-kort-meta { font-size: 11px; }
 html.nbx-str-mini .nbx-kort-meta > * + *::before { margin: 0 4px; }
 html.nbx-str-mini .nbx-kort-meta svg { width: 11px; height: 11px; }
+html.nbx-str-mini .nbx-kort-meta .nbx-fl b { padding: 0 5px; }
+html.nbx-str-mini .nbx-kort.nbx-hl { box-shadow: inset 3px 0 0 #17a2b8; }
 html.nbx-str-mini .nbx-kort .nbx-sjangre { display: none; }
 html.nbx-str-mini .nbx-kort .nbx-lg b { font-size: 8px; }
 html.nbx-str-mini .nbx-kort .nbx-lg svg { width: 12px; height: 12px; }
