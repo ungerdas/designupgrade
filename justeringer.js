@@ -110,6 +110,15 @@
     if (hint === 'morkere') root.classList.add('nbx-tema-morkere');
   } catch {}
 
+  // Julelogo i mørk modus (tema-mork.css følger klassen nbx-jul): i desember og frem til
+  // trettende, og ellers når siden selv viser julelogoen sin (logof1_jul.jpg o.l.)
+  const idag = new Date();
+  if (idag.getMonth() === 11 || (idag.getMonth() === 0 && idag.getDate() <= 6)) root.classList.add('nbx-jul');
+  document.addEventListener('DOMContentLoaded', () => {
+    const logo = document.querySelector('#header_logo a');
+    if (logo && /_jul\./i.test(getComputedStyle(logo).backgroundImage)) root.classList.add('nbx-jul');
+  }, { once: true });
+
   // Tekst som er UTF-8, men er lest som noe annet. Malene (ajax.php?a=tpl) leses som
   // ISO-8859-1/windows-1252 («fÃ¥tt» → «fått»). Filer, Alternativer og peers på torrentsiden
   // (ajax_details.php) leses som ISO-8859-15 («HusdrÃžmmen» → «Husdrømmen»): navn fra

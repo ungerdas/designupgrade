@@ -325,6 +325,7 @@
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
     file: '<path d="M14 3H6v18h12V7zM14 3v4h4"/>',
     check: '<path d="m5 12 4 4 10-10"/>',
+    fl: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/>',
     disk: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
     star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
@@ -369,6 +370,8 @@
       leech: c.leech ? { n: tall(celle(c.leech)), href: c.leech.querySelector('a')?.getAttribute('href') } : null,
       uploader: up ? { name: celle(up), href: up.getAttribute('href') } : null,
       owner: tr.classList.contains('owner'),
+      // Siden fremhever enkelte torrenter (lyseblå rad), f.eks. når staben har gitt dem freeleech en periode
+      hl: tr.classList.contains('torrent_hl'),
       // Sidens ✔ («Du har allerede denne i din klient»): torrenten ligger alt i klienten din
       iKlient: [...navnTd.querySelectorAll('span[title]')].some((s) => /i din klient/i.test(s.getAttribute('title'))),
     };
@@ -440,18 +443,21 @@
     const visRes = (sp) => { const r = kortRes(sp); return navnRes && /^\d{3,4}p$/i.test(r) ? navnRes : r; };
     const res = d.specs.map(visRes).find((x) => /^\d{3,4}p$/i.test(x)) || navnRes;
     const meta = [];
+    // Hel freeleech får et tydelig merke tidlig i metalinjen; delvis (f.eks. 90 %) står som før
+    const flHel = d.status.find((st) => /freeleech/i.test(st) && /100\s*%/.test(st));
     if (d.iKlient) meta.push(`<span class="nbx-i-klient" title="Du har allerede denne i din klient">${ikon('check')}I klienten</span>`);
+    if (flHel) meta.push(`<span class="nbx-fl" title="${esc(flHel)}"><b>${ikon('fl')}${esc(flHel)}</b></span>`);
     if (d.ny) meta.push('<span class="nbx-ny">Ny</span>');
     if (d.rating) meta.push(`<a class="nbx-rating" href="${esc(d.imdbHref)}" title="IMDb${d.top250 ? ' · Topp 250 #' + esc(d.top250) : ''}">${ikon('star')}${esc(d.rating)}</a>`);
     meta.push(`<span class="nbx-kat" style="color:${k[1]}">${esc(k[0])}</span>`);
     d.specs.forEach((sp) => meta.push(`<span>${esc(visRes(sp))}</span>`));
     hdrAv(d.name).forEach((h) => meta.push(`<span class="nbx-hdr" title="HDR-format">${esc(h)}</span>`));
-    d.status.forEach((st) => meta.push(`<span class="nbx-status">${esc(st)}</span>`));
+    d.status.filter((st) => st !== flHel).forEach((st) => meta.push(`<span class="nbx-status">${esc(st)}</span>`));
     if (d.uploader) meta.push(`<a class="nbx-opplaster" href="${esc(d.uploader.href)}">${ikon('user')}${esc(d.uploader.name)}</a>`);
     if (d.age) meta.push(`<span class="nbx-alder" title="${esc(d.date)}">${esc(d.age)} siden</span>`);
 
     const kort = document.createElement('article');
-    kort.className = 'nbx-kort' + (d.owner ? ' nbx-owner' : '') + (d.iKlient ? ' nbx-har-klient' : '');
+    kort.className = 'nbx-kort' + (d.owner ? ' nbx-owner' : '') + (d.iKlient ? ' nbx-har-klient' : '') + (d.hl ? ' nbx-hl' : '') + (flHel ? ' nbx-har-fl' : '');
     kort.dataset.tid = d.tid;
     settHtml(kort, `
       <a class="nbx-kort-plakat" href="${esc(d.href)}" tabindex="-1" title="${esc([d.cat, ...d.specs].join(' · '))}" style="--kat:${k[1]}"><span><b>${esc(k[0])}</b>${res ? `<i>${esc(res)}</i>` : ''}</span></a>
