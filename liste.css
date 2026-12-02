@@ -389,6 +389,17 @@ html.nbx-tema-mork.nbx-mork .nbx-kortliste .nbx-flagtxt { background: var(--bg-i
 html.nbx-tema-mork.nbx-mork .nbx-kort a.nbx-tb:hover { border-color: var(--accent, #4e7cff); }
 html.nbx-tema-mork.nbx-mork .nbx-kort .nbx-tb svg { color: var(--text-muted, #7a8099); }
 html.nbx-tema-mork.nbx-mork .nbx-kort .nbx-tb-size svg { color: var(--text-link, #7aa2ff); }
+/* Seedere i farge etter antall (klassen settes i liste.js): rødt 0–4, oransje 5–9, grønt 10 eller
+   flere. Pilen, tallet og kanten får fargen, i alle temaer. */
+.nbx-kort .nbx-tb.nbx-tb-seed.nbx-seed-lav { --nbx-seed: #c62828; }
+.nbx-kort .nbx-tb.nbx-tb-seed.nbx-seed-mid { --nbx-seed: #b85c00; }
+.nbx-kort .nbx-tb.nbx-tb-seed.nbx-seed-hoy { --nbx-seed: #2e7d32; }
+html.nbx-mork .nbx-kort .nbx-tb.nbx-tb-seed.nbx-seed-lav { --nbx-seed: #ef6b6b; }
+html.nbx-mork .nbx-kort .nbx-tb.nbx-tb-seed.nbx-seed-mid { --nbx-seed: #f0a443; }
+html.nbx-mork .nbx-kort .nbx-tb.nbx-tb-seed.nbx-seed-hoy { --nbx-seed: #5cc06a; }
+html.nbx-on .nbx-kort .nbx-tb.nbx-tb-seed[class*="nbx-seed-"] svg,
+html.nbx-on .nbx-kort .nbx-tb.nbx-tb-seed[class*="nbx-seed-"] b { color: var(--nbx-seed); font-weight: 700; }
+html.nbx-on .nbx-kort .nbx-tb.nbx-tb-seed[class*="nbx-seed-"] { border-color: color-mix(in srgb, var(--nbx-seed) 55%, transparent); }
 html.nbx-tema-mork.nbx-mork .nbx-kort.nbx-owner { box-shadow: inset 3px 0 0 var(--accent, #4e7cff); }
 html.nbx-tema-mork.nbx-mork .nbx-kort.nbx-hl {
   background: color-mix(in srgb, #22c3d6 11%, var(--bg-panel, #1e2130));
