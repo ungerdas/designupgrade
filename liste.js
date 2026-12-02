@@ -377,10 +377,18 @@
     };
   }
 
+  // Seedere i farge etter antall: 0–4 rødt, 5–9 oransje, 10 eller flere grønt
+  function seedNivå(n) {
+    const t = Number(String(n).replace(/[^\d]/g, ''));
+    if (!/\d/.test(String(n)) || !Number.isFinite(t)) return '';
+    return t <= 4 ? ' nbx-seed-lav' : t <= 9 ? ' nbx-seed-mid' : ' nbx-seed-hoy';
+  }
+
   function tallboks(cls, ic, n, href, title) {
     if (n === null || n === undefined) return '';
     const tag = href ? 'a' : 'span';
-    return `<${tag} class="nbx-tb ${cls}${n === 0 || n === '0' ? ' nbx-null' : ''}"${href ? ` href="${esc(href)}"` : ''} title="${esc(title)}">${ikon(ic)}<b>${esc(n)}</b></${tag}>`;
+    const nivå = cls === 'nbx-tb-seed' ? seedNivå(n) : '';
+    return `<${tag} class="nbx-tb ${cls}${n === 0 || n === '0' ? ' nbx-null' : ''}${nivå}"${href ? ` href="${esc(href)}"` : ''} title="${esc(title)}">${ikon(ic)}<b>${esc(n)}</b></${tag}>`;
   }
 
   // Oppløsning og HDR fra releasenavnet. Kategorien sier bare «HD-1080p/i», også for 1440p.
