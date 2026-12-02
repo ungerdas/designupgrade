@@ -25,3 +25,61 @@ html.nbx-on a#notification_popup {
   opacity: 1 !important;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
+
+/* Innleggshodet i forumet (justeringer.js: «Ryddig innleggshode»): navn, gruppe
+   og dato til venstre, handlingene (Siter, Liker, Rediger …) som små knapper til
+   høyre, uten klammer og streker. Avkrysningsboksen og «Top» står helt til høyre. */
+html.nbx-on h1.comment.nbx-innleggshode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  white-space: normal;
+}
+html.nbx-on h1.nbx-innleggshode > .nbx-innlegg-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html.nbx-on h1.nbx-innleggshode .nbx-innlegg-tid {
+  font-weight: 400;
+  opacity: .72;
+}
+html.nbx-on h1.nbx-innleggshode a.nbx-ts {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, currentColor 18%, transparent);
+  font-size: 10px;
+  line-height: 15px;
+  text-decoration: none;
+  vertical-align: 1px;
+}
+html.nbx-on h1.nbx-innleggshode > a.nbx-handling {
+  order: 1;
+  padding: 1px 9px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+html.nbx-on h1.nbx-innleggshode > a.nbx-handling:hover {
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  text-decoration: none;
+}
+html.nbx-on h1.nbx-innleggshode > .nbx-likere {
+  order: 1;
+  margin-left: -2px;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: .75;
+  white-space: nowrap;
+}
+html.nbx-on h1.nbx-innleggshode > input.delbox { order: 2; margin: 0; }
+html.nbx-on h1.nbx-innleggshode > a[href="#top"] { order: 3; margin: 0; }
+
+/* Brukere uten flagg: den tomme «Nasjonalitet:» under avataren skjules
+   (justeringer.js: «Skjul tom Nasjonalitet») */
+html.nbx-on .avatar span.nbx-tom-nasjonalitet { display: none; }
