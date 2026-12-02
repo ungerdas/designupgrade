@@ -2390,6 +2390,17 @@ html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere #container {
 html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere a:hover {
   text-decoration: underline;
 }
+/* Lenker i innlegg og kommentarer: lenkefargen er nesten lik teksten, så de får
+   en diskret strek under (lenker rundt bilder får ingen strek) */
+html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere :is(.comments, .forumposts) div.comment a:not(:has(img)) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere :is(.comments, .forumposts) div.comment a:not(:has(img)):hover {
+  text-decoration-color: currentColor;
+}
 /* Overskriftene i sidepanelet: grå i stedet for blå */
 html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere #sidebar ul li.title {
   background: linear-gradient(90deg, #26272d 0%, #141417 100%);

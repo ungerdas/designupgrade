@@ -269,6 +269,97 @@
       },
     },
 
+    {
+      navn: 'Ryddig innleggshode i forumet',
+      // Etter navn og dato står handlingene som «- [Siter] - [Liker] - [Rediger] …». Klammene og
+      // strekene tas bort, og lenkene blir små knapper til høyre (justeringer.css). Lenkene blir
+      // liggende rett under overskriften, for forumets eget skript finner innlegget via forelderen
+      // (Liker: parent().attr('id'), Slett og Skjul: parent().children('input.delbox')).
+      // Navn, gruppe og dato samles i én blokk til venstre, og «TS» (trådstarter) blir et merke.
+      kjør() {
+        const hoder = document.querySelectorAll('.forumposts > h1.comment:not(.nbx-innleggshode)');
+        // «Liker»-tallet står som « - 4 liker dette» (på egne innlegg uten «Liker»-knappen
+        // foran). Streken tas bort, også når forumet skriver tallet på nytt etter et klikk.
+        const likere = (h) => {
+          for (const s of h.querySelectorAll(':scope > a.likebtn + span, :scope > span.nbx-likere')) {
+            s.classList.add('nbx-likere');
+            const t = s.textContent.replace(/^\s*-\s*/, '');
+            if (t !== s.textContent) s.textContent = t;
+          }
+        };
+        const erTekst = (n) => n.nodeType === Node.TEXT_NODE;
+        for (const h of hoder) {
+          const meta = document.createElement('span');
+          meta.className = 'nbx-innlegg-meta';
+          let handlinger = false;
+          let ts = null;
+          for (const n of [...h.childNodes]) {
+            if (n.nodeType === Node.ELEMENT_NODE && n.matches('a[href="#top"], input.delbox')) continue;
+            if (!handlinger) {
+              const i = erTekst(n) ? n.nodeValue.search(/\s*-?\s*\[/) : -1;
+              if (i < 0) { meta.append(n); continue; }
+              // Teksten før første klamme hører til navn og dato
+              handlinger = true;
+              if (i > 0) meta.append(n.nodeValue.slice(0, i));
+              n.remove();
+              continue;
+            }
+            if (erTekst(n)) {
+              if (!n.nodeValue.replace(/[\s\-[\]]+/g, '')) n.remove();
+            } else if (n.nodeName === 'A') {
+              if (n.title === 'Trådstarter') {
+                n.classList.add('nbx-ts');
+                ts = n;
+              } else {
+                n.classList.add('nbx-handling');
+              }
+            } else if (n.nodeName === 'SPAN') {
+              n.classList.add('nbx-likere');
+            }
+          }
+          // «TS» rett etter brukernavnet
+          if (ts) {
+            const bruker = meta.querySelector('a[href*="userdetails.php"]');
+            if (bruker) bruker.after(' ', ts);
+            else meta.append(' ', ts);
+          }
+          // Datoen («den 2026-12-02 19:50:08 (< 1 min siden)») tones litt ned
+          for (const t of [...meta.childNodes].filter(erTekst)) {
+            const i = t.nodeValue.search(/den\s+\d{4}-\d\d-\d\d/);
+            if (i < 0) continue;
+            const tid = document.createElement('span');
+            tid.className = 'nbx-innlegg-tid';
+            tid.textContent = t.nodeValue.slice(i).trim();
+            t.nodeValue = t.nodeValue.slice(0, i);
+            t.after(tid);
+          }
+          h.insertBefore(meta, h.querySelector(':scope > a.nbx-handling'));
+          h.classList.add('nbx-innleggshode');
+          likere(h);
+          new MutationObserver(() => likere(h)).observe(h, { childList: true, subtree: true, characterData: true });
+        }
+      },
+    },
+
+    {
+      navn: 'Skjul tom «Nasjonalitet:» under avataren',
+      // Brukere uten flagg får likevel en tom «Nasjonalitet:» nederst i innlegg og kommentarer
+      kjør() {
+        for (const stats of document.querySelectorAll('.avatar div.stats')) {
+          for (const n of [...stats.childNodes]) {
+            if (n.nodeType !== Node.TEXT_NODE || !/Nasjonalitet:\s*$/.test(n.nodeValue)) continue;
+            let neste = n.nextSibling;
+            while (neste && neste.nodeType === Node.TEXT_NODE && !neste.nodeValue.trim()) neste = neste.nextSibling;
+            if (neste) continue; // flagg etter teksten
+            const s = document.createElement('span');
+            s.className = 'nbx-tom-nasjonalitet';
+            n.replaceWith(s);
+            s.append(n);
+          }
+        }
+      },
+    },
+
     // {
     //   navn: 'Eksempel: marker egne torrents',
     //   sider: ['browse'],

@@ -122,6 +122,8 @@ html.nbx-on.nbx-mobil #header_toolbar #icons a.icon {
   margin: 0;
   box-sizing: border-box;
 }
+/* Tallmerket stikker litt ut av ikonet; uten dette la neste ikon seg over kanten av det */
+html.nbx-on.nbx-mobil #header_toolbar #icons a.icon > span { z-index: 1; }
 @media (max-width: 370px) {
   html.nbx-on.nbx-mobil #header_toolbar #icons a.icon { width: 28px; height: 28px; }
   html.nbx-on.nbx-mobil #header_logo > a { width: clamp(84px, calc(100vw - 248px), 170px); }
@@ -517,6 +519,37 @@ html.nbx-on.nbx-mobil .avatar img.avatar {
 html.nbx-on.nbx-mobil .avatar div.stats { padding: 0; font-size: 11.5px; line-height: 1.45; }
 html.nbx-on.nbx-mobil .avatar div.stats br { display: none; }
 html.nbx-on.nbx-mobil .avatar div.stats > * { margin-right: 6px; }
+/* Brukerinfoen som små felt (mobil.js: innleggsinfo). Originalen skjules bare når
+   feltene finnes; utenfor mobilvisning vises den som før. */
+.nbx-pstat { display: none; }
+html.nbx-on.nbx-mobil .avatar div.stats.nbx-pstat-klar { display: none; }
+html.nbx-on.nbx-mobil .avatar .nbx-pstat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 14px;
+  min-width: 0;
+}
+html.nbx-on.nbx-mobil .nbx-pstat .nbx-mstat-verdi { font-size: 12.5px; }
+html.nbx-on.nbx-mobil .avatar .nbx-pstat img {
+  width: auto;
+  height: 16px;
+  margin-right: 3px;
+  vertical-align: -3px;
+}
+/* Innleggshodet (justeringer.css): navn og dato på første linje, knappene under,
+   litt større så de er lette å treffe */
+html.nbx-on.nbx-mobil h1.nbx-innleggshode { gap: 6px; }
+html.nbx-on.nbx-mobil h1.nbx-innleggshode > .nbx-innlegg-meta { flex-basis: 100%; }
+html.nbx-on.nbx-mobil h1.nbx-innleggshode > a.nbx-handling {
+  padding: 3px 11px;
+  font-size: 12px;
+  line-height: 20px;
+}
+html.nbx-on.nbx-mobil h1.nbx-innleggshode > .nbx-likere { font-size: 12px; }
+/* Avkrysningsboksen og «Top» helt til høyre på knapperaden */
+html.nbx-on.nbx-mobil h1.nbx-innleggshode > input.delbox,
+html.nbx-on.nbx-mobil h1.nbx-innleggshode:not(:has(> input.delbox)) > a[href="#top"] { margin-left: auto; }
 /* Sidens skript (setCommentHeight) gjør avatar og innlegg like høye som hele
    innlegget, så de står side om side på PC. På mobil står avataren over. */
 html.nbx-on.nbx-mobil .wrapcomment > :is(div.comment, div.avatar) { height: auto !important; }

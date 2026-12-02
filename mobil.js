@@ -340,6 +340,62 @@
     }
   }
 
+  // ---------- Brukerinfo i innlegg og kommentarer ----------
+  // Ved siden av avataren står «Medlem i … Lastet opp: … Lastet ned: … Ratio: …» som
+  // løpende tekst, og tallene havner på en annen linje enn det de hører til. Her blir
+  // hver linje et lite felt, som tallene øverst på siden (Medlem, Opp, Ned, Ratio), og
+  // flaggene står til slutt. En tom «Nasjonalitet:» tas ikke med. Originalen (div.stats)
+  // blir stående og vises igjen om mobilvisningen slås av.
+  const KORTNAVN = { 'lastet opp': 'Opp', 'lastet ned': 'Ned', ratio: 'Ratio', nasjonalitet: '' };
+  function innleggsfelt(rad, noder) {
+    const tekst = noder.map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim();
+    // Verdien er elementene i linja (fargede tall, flagg), ikke den skjulte tomme etiketten
+    const elementer = noder.filter((n) => n.nodeType === Node.ELEMENT_NODE && !n.classList.contains('nbx-tom-nasjonalitet'));
+    let navn = '';
+    let verdi = elementer.map((n) => n.cloneNode(true));
+    const medlem = tekst.match(/^Medlem i (.+)$/i);
+    const kolon = tekst.match(/^([^:]{1,24}):\s*(.*)$/);
+    if (medlem) {
+      navn = 'Medlem';
+      verdi = [medlem[1]];
+    } else if (kolon) {
+      const nøkkel = kolon[1].trim().toLowerCase();
+      navn = nøkkel in KORTNAVN ? KORTNAVN[nøkkel] : kolon[1].trim();
+      if (!verdi.length) verdi = kolon[2] ? [kolon[2]] : [];
+    } else if (tekst) {
+      verdi = noder.map((n) => n.cloneNode(true));
+    }
+    if (!verdi.length) return; // tom linje, eller «Nasjonalitet:» uten flagg
+    const f = document.createElement('div');
+    f.className = 'nbx-mstat-felt';
+    if (navn) {
+      const n = document.createElement('span');
+      n.className = 'nbx-mstat-navn';
+      n.textContent = navn;
+      f.append(n);
+    }
+    const v = document.createElement('span');
+    v.className = 'nbx-mstat-verdi';
+    v.append(...verdi);
+    f.append(v);
+    rad.append(f);
+  }
+  function innleggsinfo() {
+    for (const stats of document.querySelectorAll('.wrapcomment div.avatar div.stats:not([data-nbx-pstat])')) {
+      stats.dataset.nbxPstat = '';
+      const rad = document.createElement('div');
+      rad.className = 'nbx-pstat';
+      let linje = [];
+      for (const n of stats.childNodes) {
+        if (n.nodeName === 'BR') { innleggsfelt(rad, linje); linje = []; } else linje.push(n);
+      }
+      innleggsfelt(rad, linje);
+      if (!rad.children.length) continue; // ingenting å vise: originalen står
+      stats.classList.add('nbx-pstat-klar');
+      stats.after(rad);
+    }
+  }
+
   // ---------- Brede tabeller ----------
   // En tabell med få kolonner som bare er for bred på grunn av lange ord (releasenavn)
   // får bryte ordene. Ellers ruller tabellen sidelengs for seg selv, i stedet for at
@@ -352,6 +408,7 @@
     loggliste();
     nfoLinjer();
     filtre();
+    innleggsinfo();
     for (const t of content.querySelectorAll('table')) {
       const f = t.parentElement;
       if (!f || t.classList.contains('nbx-kortbord') || t.classList.contains('nbx-loggliste') || f.classList.contains('nbx-rull') || f.closest('table')) continue;
