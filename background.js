@@ -985,7 +985,62 @@ async function finnSpill(msg) {
   return data ? { ...data, tolket } : { source: 'none', tolket };
 }
 
+// ---------------------------------------------------------------------------
+// Opprydding i lagringen
+// ---------------------------------------------------------------------------
+// Utgåtte oppslag (TMDB, musikk, lydbøker, spill) ble liggende til de ble slått opp igjen, så
+// lagringen bare vokste. Chrome gir utvidelser 10 MB, og er den full, lagres ingenting: da hentes
+// plakater og språk på nytt ved hver sidevisning. Én gang i døgnet ryddes utgåtte oppslag bort,
+// og er lagringen fortsatt stor, tas de eldste oppslagene først. Språk (m:), IMDb-, TMDB- og
+// Steam-id-er lært fra sidene (i:, k:, g:) og innstillingene røres ikke.
+const OPPSLAG = /^(f|s|t|e|mu|lb|sp|sa|st):/;
+const BUFFER_MAKS = 6e6; // tegn, omtrent byte
+const BUFFER_MÅL = 4e6;
+
+async function ryddBuffer() {
+  const all = await api.storage.local.get(null);
+  const nå = Date.now();
+  const borte = new Set();
+  const oppslag = [];
+  const str = (k, v) => k.length + (JSON.stringify(v)?.length || 0);
+  let sum = 0;
+  for (const [k, v] of Object.entries(all)) {
+    let ut = false;
+    if (k.startsWith('a0:')) ut = typeof v === 'number' && nå - v > 864e5; // Alternativer uten treff (liste.js, 12 t)
+    else if (k.startsWith('m:')) ut = !!v?.ingen && nå - v.ingen > 14 * 864e5; // «Ingen Mediainfo» (liste.js, 14 d)
+    else if (OPPSLAG.test(k) && typeof v?.t === 'number') {
+      ut = nå - v.t > (v.miss ? MISS_DAYS : KEEP_DAYS) * 864e5;
+      if (!ut) oppslag.push([v.t, k]);
+    }
+    if (ut) borte.add(k);
+    else sum += str(k, v);
+  }
+  if (sum > BUFFER_MAKS) {
+    oppslag.sort((a, b) => a[0] - b[0]);
+    for (const [, k] of oppslag) {
+      if (sum <= BUFFER_MÅL) break;
+      borte.add(k);
+      sum -= str(k, all[k]);
+    }
+  }
+  if (borte.size) await api.storage.local.remove([...borte]);
+  await api.storage.local.set({ ryddet: nå });
+  return borte.size;
+}
+
+// Høyst én gang i døgnet: ved oppstart, etter installering og oppdatering, og ellers mens
+// utvidelsen er i bruk (nettleseren kan stå åpen i ukevis uten å starte på nytt)
+let ryddSjekket = 0;
+function ryddVedBehov() {
+  if (Date.now() - ryddSjekket < 36e5) return;
+  ryddSjekket = Date.now();
+  api.storage.local.get('ryddet')
+    .then(({ ryddet }) => (Date.now() - (ryddet || 0) > 864e5 ? ryddBuffer() : 0))
+    .catch(() => {});
+}
+
 api.runtime.onMessage.addListener((msg, _sender, reply) => {
+  ryddVedBehov();
   if (msg?.type === 'spill' && (msg.navn || msg.appid)) {
     finnSpill(msg).then(reply, (e) => reply({ error: String(e) }));
     return true;
@@ -1017,7 +1072,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
   }
   if (msg?.type === 'tom-buffer') {
     api.storage.local.get(null).then(async (all) => {
-      const keys = Object.keys(all).filter((k) => /^(f|s|t|e|mu|lb|sp|sa|st):/.test(k));
+      const keys = Object.keys(all).filter((k) => /^(f|s|t|e|mu|lb|sp|sa|st|a0):/.test(k));
       if (keys.length) await api.storage.local.remove(keys);
       reply({ removed: keys.length });
     });
@@ -1027,10 +1082,19 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
 });
 
 // Rydd bort lagring fra den gamle 2.x-versjonen (temaet), men behold TMDB-nøkkelen
-async function ryddGammelt() {
+const eldreEnn = (v, mål) => {
+  const a = String(v || '').split('.').map((x) => parseInt(x, 10) || 0);
+  const b = mål.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) < b[i];
+  return false;
+};
+async function ryddGammelt(forrige) {
   const all = await api.storage.local.get(null);
-  // «i:<id> = '-'» kan være feil lært fra ønskesiden i 3.7.2 og eldre, så de læres på nytt
-  const old = Object.keys(all).filter((k) => /^(meta|tmdb|imdb):/.test(k) || (k.startsWith('i:') && all[k] === '-') || k === 'spraakHeleSiden');
+  // «i:<id> = '-'» kan være feil lært fra ønskesiden i 3.7.2 og eldre, så de læres på nytt. Bare
+  // ved oppdatering fra en slik versjon: før ble de slettet ved hver oppdatering, og da søkte
+  // torrentsiden etter IMDb-id-en på nytt for hver torrent uten.
+  const fraGammel = !!forrige && eldreEnn(forrige, '3.7.3');
+  const old = Object.keys(all).filter((k) => /^(meta|tmdb|imdb):/.test(k) || (fraGammel && k.startsWith('i:') && all[k] === '-') || k === 'spraakHeleSiden');
   if (old.length) await api.storage.local.remove(old);
   try { await api.storage.sync.clear(); } catch { /* ikke brukt lenger */ }
 }
@@ -1064,4 +1128,7 @@ api.runtime.onStartup.addListener(checkForUpdate);
 checkForUpdate();
 // --- UTVIKLING SLUTT ---
 
-api.runtime.onInstalled.addListener(() => { ryddGammelt().catch(() => {}); });
+api.runtime.onInstalled.addListener((d) => {
+  ryddGammelt(d?.previousVersion).catch(() => {}).then(() => ryddBuffer()).catch(() => {});
+});
+api.runtime.onStartup.addListener(ryddVedBehov);
