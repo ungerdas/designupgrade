@@ -223,10 +223,13 @@
         const importer = (st) => {
           try { return [...st.sheet.cssRules].filter((r) => r.href && 'styleSheet' in r); } catch { return []; }
         };
+        // Adressen får «nbx=1» eller «nbx=2» (forsøket), ikke et tidsstempel: da kan nettleseren
+        // ta stilarket fra sin egen buffer neste gang i stedet for å laste det ned fra serveren
+        // på nytt ved hver sidevisning.
         const hent = (st, href, forsøk) => {
           const ny = document.createElement('style');
           ny.dataset.nbxStilark = String(forsøk);
-          ny.textContent = `@import url("${href}${href.includes('?') ? '&' : '?'}nbx=${Date.now()}");`;
+          ny.textContent = `@import url("${href}${href.includes('?') ? '&' : '?'}nbx=${forsøk}");`;
           st.after(ny);
           console.info(`[Designupgrade] Sidens stilark ble ikke lastet, henter det på nytt (forsøk ${forsøk}):`, href);
           setTimeout(() => {

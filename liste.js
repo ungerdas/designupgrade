@@ -5,8 +5,9 @@
 //    i «Kategori»-kolonnen; uten plakat står kategoribildene som før
 //  • en linje med språk nederst i navnecellen: «LYD» og «UNDERTEKST» med flagg
 // Språkene hentes fra MediaInfo (viewmediainfo.php), skånsomt: bare for rader
-// som vises, én om gangen med pause, og svaret lagres for godt. Åpner du en
-// torrentside, lagres språkene derfra uten ekstra kall.
+// som vises, én om gangen med pause, og svaret lagres for godt. Også «Ingen
+// Mediainfo» huskes (i 14 dager), så ingenting hentes på nytt ved hver sidevisning.
+// Åpner du en torrentside, lagres språkene derfra uten ekstra kall.
 
 (() => {
   'use strict';
@@ -16,6 +17,11 @@
   // Setter inn ferdig HTML (alle verdier er escapet med esc()) uten innerHTML
   const settHtml = (el, html) => el.replaceChildren(...new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.childNodes);
   const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  // Sider hentet fra serveren tolkes uten <style> og <link>. Et dokument fra DOMParser med sidens
+  // <style>@import fikk Firefox til å bruke tomme stilark på de neste sidene: logoen ble tekst,
+  // kategoriikonene forsvant, og «Hent sidens stilark på nytt» lastet dem ned igjen hver gang.
+  const lesSide = (html) => new DOMParser().parseFromString(
+    String(html).replace(/<style\b[\s\S]*?<\/style\s*>/gi, '').replace(/<link\b[^>]*>/gi, ''), 'text/html');
 
   // ---------- Språk → flagg ----------
   const nordic = (bg, cross, inner) =>
@@ -92,12 +98,20 @@
   // ---------- MediaInfo-kø ----------
   const MI_GAP_MS = 1500;
   const MI_SLOW_MS = 8000;
+  // Torrenter uten MediaInfo (musikk, bøker, podkaster …) gir en vanlig side med «Ingen Mediainfo
+  // på denne torrenten». Før ble det svaret ikke lagret: de samme ble hentet på nytt ved hver
+  // sidevisning, og etter tre slike på rad stoppet køen for resten av siden. Nå huskes det i
+  // 14 dager (opplasteren kan legge MediaInfo til senere).
+  const MI_INGEN_MS = 14 * 864e5;
+  // Lagret: { a, s } (språk), { none: true } (MediaInfo uten språk) eller
+  // { none: true, ingen: <tidspunkt> } («Ingen Mediainfo», gjelder i MI_INGEN_MS)
+  const kjentMi = (m) => !!m && !(m.ingen && Date.now() - m.ingen > MI_INGEN_MS);
   const mi = { queue: [], queued: new Set(), visible: new Map(), rows: new Map(), busy: false, stopped: false, nextAt: 0, timer: 0, empties: 0 };
   // Rader som er prøvd uten svar, køes ikke på nytt i samme sidevisning
   mi.tried = new Set();
 
   function parseMediaInfo(html) {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const doc = lesSide(html);
     const pre = doc.querySelector('pre');
     if (!pre) return null;
     const lines = pre.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').split('\n');
@@ -135,6 +149,12 @@
     if (Date.now() - t0 > MI_SLOW_MS) mi.stopped = true; // treg server: ta pause resten av sidevisningen
     const p = parseMediaInfo(html);
     if (!p) {
+      if (/Ingen\s+Mediainfo/i.test(html)) {
+        mi.empties = 0;
+        const m = { none: true, ingen: Date.now() };
+        api.storage.local.set({ ['m:' + tid]: m }).catch(() => {});
+        return m;
+      }
       if (++mi.empties >= 3) mi.stopped = true; // utlogget eller endret side
       return null;
     }
@@ -785,7 +805,7 @@
       const steamId = String(known['g:' + r.tid] || '');
       if (r.q.spill && /^\d{1,9}$/.test(steamId)) r.q.spillId = steamId;
       const m = known['m:' + r.tid];
-      if (m) { r.done = true; settHtml(r.langs, langsHtml(m)); }
+      if (kjentMi(m)) { r.done = true; settHtml(r.langs, langsHtml(m)); }
       if (!mi.rows.has(r.tid)) mi.rows.set(r.tid, []);
       mi.rows.get(r.tid).push(r);
     }
@@ -951,23 +971,34 @@
   // IMDb-id (The Odyssey: WEB-DL og BluRay så ikke hverandre). Spør man siden selv med
   // IMDb-id-en, svarer den riktig. Mangler seksjonen og beskrivelsen har en IMDb-id, spør vi
   // på samme måte og setter seksjonen inn der siden ville hatt den (rett før peers).
+  // De fleste titler har bare én utgave. Svarer siden at det ikke finnes andre, huskes det i
+  // 12 timer, så torrentsiden ikke spør på nytt hver gang den åpnes.
+  const ALT_TOM_MS = 12 * 36e5;
   async function hentAlternativer(details) {
     const finnes = () => !!details.querySelector('#getoc, a[href*="action=other"]');
     if (finnes()) return;
     const tid = new URLSearchParams(location.search).get('id') || '';
     const imdb = (details.innerHTML.match(/imdb\.com(?:\/|%2F)title(?:\/|%2F)(tt\d{7,9})/i) || [])[1];
     if (!/^\d+$/.test(tid) || !imdb) return;
+    const nøkkel = 'a0:' + tid;
+    const tom = (await api.storage.local.get(nøkkel).catch(() => ({})))[nøkkel];
+    if (typeof tom === 'number' && Date.now() - tom < ALT_TOM_MS) return;
     const adresse = `ajax_details.php?action=other&id=${tid}&imdb=${imdb}`;
-    let html = '';
+    let html = null;
     try {
       const r = await fetch('/' + adresse, { credentials: 'include' });
       if (r.ok) html = await r.text();
     } catch { return; }
-    const doc = new DOMParser().parseFromString(html, 'text/html');
+    if (html === null) return;
+    const doc = lesSide(html);
     doc.querySelectorAll('script').forEach((s) => s.remove());
     const tabell = doc.querySelector('table.torrentTable');
     const antall = tabell ? [...tabell.querySelectorAll('tr')].filter((tr) => tr.querySelector('a[href*="download.php"]')).length : 0;
-    if (!antall || finnes()) return;
+    if (!antall) {
+      api.storage.local.set({ [nøkkel]: Date.now() }).catch(() => {});
+      return;
+    }
+    if (finnes()) return;
     const peers = details.querySelector('a#getpeer')?.closest('li.title');
     const liste = peers?.parentElement || details.querySelector('ul');
     if (!liste) return;

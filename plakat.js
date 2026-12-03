@@ -20,6 +20,10 @@
   // Setter inn ferdig HTML (alle verdier er escapet med esc()) uten innerHTML
   const settHtml = (el, html) => el.replaceChildren(...new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.childNodes);
   const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  // Sider hentet fra serveren tolkes uten <style> og <link> (se lesSide i liste.js): ellers
+  // brukte Firefox tomme stilark på de neste sidene.
+  const lesSide = (html) => new DOMParser().parseFromString(
+    String(html).replace(/<style\b[\s\S]*?<\/style\s*>/gi, '').replace(/<link\b[^>]*>/gi, ''), 'text/html');
 
   // ---------- 1) Husk IMDb-id fra torrentlister ----------
   function huskImdb(scope = document) {
@@ -54,13 +58,18 @@
     const onPage = (document.getElementById('content')?.innerHTML.match(/imdb\.com\/title\/(tt\d{7,9})/) || [])[1];
     if (onPage) return onPage;
     if (!name) return null;
-    // Ikke sett i en liste ennå: søk etter releasenavnet på siden (ett kall)
+    // Ikke sett i en liste ennå: søk etter releasenavnet på siden (ett kall). Svaret huskes også
+    // når torrenten ikke står i søkeresultatet (f.eks. en som venter på godkjenning), ellers ble
+    // det søkt på nytt hver gang torrentsiden ble åpnet. Står den i en liste senere, læres
+    // IMDb-id-en der (huskImdb).
     try {
-      const html = await fetch('/browse.php?search=' + encodeURIComponent(name), { credentials: 'include' }).then((r) => r.text());
-      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const r = await fetch('/browse.php?search=' + encodeURIComponent(name), { credentials: 'include' });
+      if (!r.ok) return null;
+      const doc = lesSide(await r.text());
       const row = [...doc.querySelectorAll('#torrentTable tr')].find((tr) => tr.querySelector(`a[href*="details.php?id=${tid}"]`));
       const imdb = row && (row.innerHTML.match(/imdb\.com\/title\/(tt\d{7,9})/) || [])[1];
-      if (row) api.storage.local.set({ [key]: imdb || '-' }).catch(() => {});
+      // Uten raden: bare når svaret er en vanlig side for en innlogget bruker
+      if (row || doc.querySelector('a[href*="logout"]')) api.storage.local.set({ [key]: imdb || '-' }).catch(() => {});
       return imdb || null;
     } catch {
       return null;
