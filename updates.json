@@ -1,0 +1,18 @@
+{
+  "addons": {
+    "{898ab047-9f43-4de9-9391-aae997a82e6b}": {
+      "updates": [
+        {
+          "version": "3.12.9",
+          "update_link": "https://github.com/ungerdas/designupgrade/releases/download/v3.12.9/designupgrade-3.12.9.xpi",
+          "update_hash": "sha256:2ba622d09f81b232c63e898b80bdf73791b204c1f15140d32ba72e3f37dac830",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "142.0"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
