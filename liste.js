@@ -650,8 +650,12 @@
   // temaer på siden (BrokenStones, Matrix …), ellers lyse.
   // kortStr (popupen): 'normal', 'kompakt' eller 'mini'. Tas i bruk med en gang, uten omlasting.
   // morktTema: mørk modus for hele siden (justeringer.js setter klassen nbx-tema-mork).
-  const UTSEENDE = { kortStr: 'normal', morktTema: false, skjulSprak: [] };
+  const UTSEENDE = { kortStr: 'normal', morktTema: false, skjulSprak: [], skjulJulekalender: false };
   const utseende = { ...UTSEENDE };
+  // «Skjul julekalenderen» (popupen): et lite merke i sidens localStorage gjør at boksen er
+  // skjult før siden tegnes første gang. Innstillingen leses asynkront, som mørk modus.
+  const JUL_HINT = 'nbx-skjul-julekalender';
+  try { if (localStorage.getItem(JUL_HINT) === '1') document.documentElement.classList.add('nbx-skjul-julekalender'); } catch {}
   let bakgrunnMork = false; // bakgrunnen rett bak lista er mørk (sorteringslinja trenger lys tekst)
   let listeForelder = null; // der kortlista står, for å måle bakgrunnen på nytt
   let temaMork = false; // temaet brukeren har valgt, passer best med mørke kort
@@ -684,6 +688,11 @@
     root.classList.toggle('nbx-str-kompakt', utseende.kortStr === 'kompakt');
     root.classList.toggle('nbx-str-mini', utseende.kortStr === 'mini');
     for (const k of Object.keys(SPRAK_MERKE)) root.classList.toggle('nbx-skjul-' + k, (utseende.skjulSprak || []).includes(k));
+    root.classList.toggle('nbx-skjul-julekalender', !!utseende.skjulJulekalender);
+    try {
+      if (utseende.skjulJulekalender) localStorage.setItem(JUL_HINT, '1');
+      else localStorage.removeItem(JUL_HINT);
+    } catch {}
     oppdaterSkjulte();
   }
   api.storage.local.get(UTSEENDE).then((v) => { Object.assign(utseende, v); brukUtseende(); });
@@ -940,6 +949,29 @@
     }
     følgRader(rows);
   }
+
+  // ---------- Julekalenderen øverst på torrentlista ----------
+  // Boksen #details på torrentlista viser dagens luke og åpner seg igjen for hver nye luke.
+  // Med «Skjul julekalenderen» skjuler liste.css hele boksen med en gang (uten å blinke). Har
+  // boksen noe annet enn julekalenderen, får den data-nbx-annet her, og da skjules bare
+  // julekalender-delen (nbx-julekalender). Torrentsiden har også et #details, derfor bare browse.
+  NBX.liste.push({
+    navn: 'Julekalenderen på torrentlista',
+    sider: ['browse'],
+    kjør() {
+      const boks = document.getElementById('details');
+      if (!boks) return;
+      let annet = [...boks.children].some((c) => c.tagName !== 'UL');
+      let fant = false;
+      let jul = false;
+      for (const li of boks.querySelectorAll(':scope > ul > li')) {
+        if (li.classList.contains('title')) { jul = /julekalender/i.test(li.textContent); fant ||= jul; }
+        if (jul) li.classList.add('nbx-julekalender');
+        else if (!li.classList.contains('spacer')) annet = true;
+      }
+      boks.toggleAttribute('data-nbx-annet', annet || !fant);
+    },
+  });
 
   NBX.liste.push({
     navn: 'Plakat og språk på Topp 10',

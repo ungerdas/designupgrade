@@ -524,6 +524,16 @@ html.nbx-skjul-fi .nbx-vis-skjulte > [data-nbx-sprak~="fi"] {
 }
 .nbx-skjult-info { margin: 2px auto 6px; font-size: 11px; color: #6b7785; text-align: center; }
 .nbx-skjult-info[hidden] { display: none; }
+
+/* Julekalenderen øverst på torrentlista (#details)
+   «Skjul julekalenderen» i popupen setter nbx-skjul-julekalender på <html>. I jula (nbx-jul, fra
+   justeringer.js) skjules boksen med en gang, så den ikke blinker. Har den noe annet enn
+   julekalenderen, setter liste.js data-nbx-annet, og da skjules bare julekalender-delen
+   (nbx-julekalender). Resten av året vises boksen som vanlig. */
+html.nbx-on.nbx-jul.nbx-skjul-julekalender[data-nbx-side="browse"] #details:not([data-nbx-annet]),
+html.nbx-on.nbx-skjul-julekalender[data-nbx-side="browse"] #details .nbx-julekalender {
+  display: none !important;
+}
 .nbx-skjult-info a { color: inherit; text-decoration: underline; cursor: pointer; }
 html.nbx-bg-mork .nbx-skjult-info { color: #9d978c; }
 html.nbx-tema-mork .nbx-skjult-info { color: var(--text-muted, #7a8099); }
