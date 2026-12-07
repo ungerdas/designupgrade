@@ -2354,6 +2354,22 @@ html.nbx-on.nbx-tema-mork.nbx-jul #header_logo a:focus { background-image: var(-
 :where(html.nbx-on.nbx-tema-mork) #header_toolbar #donate a[href*="donate.php"]:hover img[src*="paypal3"] {
   filter: brightness(1.2);
 }
+/* ── Nedtrekkslister ──────────────────────────────────────── */
+/* Lista som åpnes fra en select, tegnes av nettleseren. Uten dette fikk den lys bakgrunn
+   med den lyse teksten fra temaet, så valgene var nesten uleselige (særlig i Chrome).
+   Lister med flere valg synlige (multiple) beholder bakgrunnen fra temaet. */
+:where(html.nbx-on.nbx-tema-mork) select {
+  color-scheme: dark;
+}
+:where(html.nbx-on.nbx-tema-mork) select:not([multiple]) option,
+:where(html.nbx-on.nbx-tema-mork) select:not([multiple]) optgroup {
+  background-color: var(--bg-panel);
+  color: var(--text);
+}
+:where(html.nbx-on.nbx-tema-mork) select:not([multiple]) option:disabled {
+  color: var(--text-muted);
+}
+
 /* ── Enda mørkere ─────────────────────────────────────────── */
 /* Valget «Enda mørkere» i popupen legger til klassen nbx-tema-morkere:
    samme tema, men nesten svart og helt uten blått – lenker, knapper og
