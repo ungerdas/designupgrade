@@ -406,7 +406,6 @@
       if (changes.morkModus) temaVerdi.morkModus = changes.morkModus.newValue || '';
       setTema(temaVerdi.morktTema, erMorkere(temaVerdi));
     }
-    if (changes.visning && endretSiden) lastPåNytt(); // kort ↔ tabell i popupen
     if (!changes.enabled) return;
     setOn(changes.enabled.newValue);
     oppdaterStiler();

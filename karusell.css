@@ -1,0 +1,334 @@
+/* Designupgrade — karusell øverst på torrentlista (karusell.js)
+   ---------------------------------------------------------------
+   Alltid mørk, med bakgrunnsbildet fra TMDB under en mørk gradient, så teksten er lett
+   å lese både i sidens vanlige utseende og i mørk modus. Høyden er fast, så siden ikke
+   hopper når lysbildene bytter. Ramme, hjørner og knapp følger kortene og toppdelen på
+   torrentsiden, så den ser ut som toppen av lista og ikke som et banner. */
+
+html.nbx-on .nbx-karusell {
+  --kar-h: 320px;
+  --kar-pad: 18px 20px 24px;
+  --kar-plakat-h: calc(var(--kar-h) - 44px); /* polstring og ramme */
+  position: relative;
+  box-sizing: border-box;
+  height: var(--kar-h);
+  max-width: var(--nbx-liste-b, 1150px); /* samme bredde som torrentlista (liste.js) */
+  margin: 12px auto;
+  border: 1px solid #1f2b38;
+  border-radius: 3px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0f151c;
+  color: #e9eef3;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  touch-action: pan-y;
+}
+
+/* Samme ramme og hjørner som toppdelen på torrentsiden i mørk modus */
+html.nbx-on.nbx-tema-mork .nbx-karusell {
+  border-color: var(--border, #2a2f45);
+  border-radius: var(--radius-lg, 8px);
+}
+
+/* Første gang, mens lysbildene hentes */
+html.nbx-on .nbx-karusell.nbx-kar-laster {
+  display: grid;
+  place-items: center;
+  color: #9fb0c1;
+  background: linear-gradient(100deg, #0f151c 30%, #19232e 50%, #0f151c 70%) 0 0 / 300% 100%;
+  animation: nbx-kar-glimt 1.6s linear infinite;
+}
+@keyframes nbx-kar-glimt { to { background-position: -150% 0; } }
+
+/* ---------- Lysbildene ---------- */
+html.nbx-on .nbx-kar-lysbilde {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  gap: 22px;
+  padding: var(--kar-pad);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+html.nbx-on .nbx-kar-lysbilde.nbx-aktiv {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s ease;
+}
+html.nbx-on .nbx-kar-bak {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #0f151c center 30% / cover no-repeat;
+}
+html.nbx-on .nbx-kar-bak::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(9, 13, 18, 0.97) 0%, rgba(9, 13, 18, 0.86) 35%, rgba(9, 13, 18, 0.55) 68%, rgba(9, 13, 18, 0.3) 100%),
+    linear-gradient(0deg, rgba(9, 13, 18, 0.85) 0%, rgba(9, 13, 18, 0) 45%);
+}
+/* Uten bakgrunnsbilde: plakaten, uskarp */
+html.nbx-on .nbx-kar-uskarp .nbx-kar-bak {
+  filter: blur(18px) saturate(1.2);
+  transform: scale(1.25);
+}
+
+html.nbx-on .nbx-karusell .nbx-kar-plakat {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  display: block;
+  height: var(--kar-plakat-h);
+  width: calc(var(--kar-plakat-h) * 2 / 3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #1b2530;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+html.nbx-on .nbx-karusell .nbx-kar-plakat img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+/* ---------- Tekst ---------- */
+html.nbx-on .nbx-kar-tekst {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+html.nbx-on .nbx-kar-etikett {
+  margin: 2px 90px 4px 0;
+  color: #9fb3c8;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+html.nbx-on .nbx-kar-etikett b { color: #ffcf5a; }
+html.nbx-on .nbx-karusell .nbx-kar-tittel {
+  margin: 0 90px 8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.nbx-on .nbx-karusell .nbx-kar-tittel a { color: #fff !important; text-decoration: none; }
+html.nbx-on .nbx-karusell .nbx-kar-tittel a:hover { text-decoration: underline; }
+html.nbx-on .nbx-karusell .nbx-kar-tittel span { color: #b7c4d1; font-weight: 400; }
+html.nbx-on .nbx-kar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+html.nbx-on .nbx-kar-chip {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.13);
+  color: #e6edf3;
+  font-size: 11px;
+  font-weight: 600;
+}
+html.nbx-on .nbx-kar-chip.nbx-kar-ep { background: rgba(229, 72, 77, 0.88); color: #fff; }
+html.nbx-on .nbx-kar-vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #ffcf5a;
+  font-size: 12px;
+  font-weight: 700;
+}
+html.nbx-on .nbx-kar-vote svg { width: 12px; height: 12px; }
+html.nbx-on .nbx-karusell .nbx-kar-handling {
+  margin: 0;
+  max-width: 78ch;
+  color: #d3dbe3;
+  font-size: 14px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+html.nbx-on .nbx-kar-bunn {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+html.nbx-on .nbx-kar-release { min-width: 0; }
+html.nbx-on .nbx-karusell .nbx-kar-navn {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #cdd8e2 !important;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-karusell .nbx-kar-navn:hover { text-decoration: underline; }
+html.nbx-on .nbx-kar-tall {
+  display: flex;
+  gap: 14px;
+  margin-top: 4px;
+  color: #b3c0cd;
+  font-size: 12px;
+}
+html.nbx-on .nbx-kar-tall span { display: inline-flex; align-items: center; gap: 4px; }
+html.nbx-on .nbx-kar-tall svg { width: 13px; height: 13px; }
+html.nbx-on .nbx-kar-tall .nbx-seed-hoy { color: #5cc06a; }
+html.nbx-on .nbx-kar-tall .nbx-seed-mid { color: #f0a33a; }
+html.nbx-on .nbx-kar-tall .nbx-seed-lav { color: #ef6461; }
+/* Knappen ser ut som «Last ned» på kortene, i alle utseendene */
+html.nbx-on .nbx-karusell .nbx-kar-knapp {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border: 1px solid #3d5878;
+  border-radius: 3px;
+  background: #496686;
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+html.nbx-on .nbx-karusell .nbx-kar-knapp:hover { background: #5a7ca3; }
+html.nbx-tema-mork.nbx-mork .nbx-karusell .nbx-kar-knapp {
+  border-color: var(--accent-dim, #3a5cc4);
+  background: var(--accent-dim, #3a5cc4);
+  border-radius: var(--radius-sm, 3px);
+}
+html.nbx-tema-mork.nbx-mork .nbx-karusell .nbx-kar-knapp:hover { background: var(--accent, #4e7cff); }
+html.nbx-tema-morkere.nbx-mork .nbx-karusell .nbx-kar-knapp { border-color: #eceef2; background: #eceef2; color: #0b0c0f !important; }
+html.nbx-tema-morkere.nbx-mork .nbx-karusell .nbx-kar-knapp:hover { border-color: #fff; background: #fff; }
+
+/* ---------- Piler og fremdrift ---------- */
+html.nbx-on .nbx-kar-piler {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+html.nbx-on .nbx-karusell .nbx-kar-pil {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+html.nbx-on .nbx-karusell .nbx-kar-pil:hover { background: rgba(0, 0, 0, 0.82); }
+html.nbx-on .nbx-karusell .nbx-kar-pil svg { width: 16px; height: 16px; }
+html.nbx-on .nbx-kar-prikker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 0 22px 7px;
+}
+html.nbx-on .nbx-karusell .nbx-kar-prikker button {
+  appearance: none;
+  position: relative;
+  flex: 1 1 0;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+html.nbx-on .nbx-kar-prikker button::before,
+html.nbx-on .nbx-kar-prikker button i {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+}
+html.nbx-on .nbx-kar-prikker button::before { right: 0; background: rgba(255, 255, 255, 0.22); }
+html.nbx-on .nbx-kar-prikker button:hover::before { background: rgba(255, 255, 255, 0.42); }
+html.nbx-on .nbx-kar-prikker button i { width: 0; background: #fff; }
+html.nbx-on .nbx-kar-prikker button[aria-current] i { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  html.nbx-on .nbx-karusell:not(.nbx-kar-pause) .nbx-kar-prikker button[aria-current] i {
+    animation: nbx-kar-fram var(--kar-tid, 8s) linear both;
+  }
+}
+@keyframes nbx-kar-fram { from { width: 0; } to { width: 100%; } }
+
+html.nbx-on .nbx-karusell :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.nbx-on .nbx-kar-lysbilde,
+  html.nbx-on .nbx-kar-lysbilde.nbx-aktiv { transition: none; }
+}
+
+/* På telefonen (mobilvisningen) vises ikke karusellen, den tar for mye plass før søket og
+   lista. karusell.js lager den ikke der heller; dette gjelder om mobilvisningen slås på etterpå. */
+html.nbx-mobil .nbx-karusell { display: none !important; }
+
+/* ---------- Smalt vindu ---------- */
+@media (max-width: 760px) {
+  html.nbx-on .nbx-karusell {
+    --kar-h: 250px;
+    --kar-pad: 14px 14px 24px;
+    --kar-plakat-h: calc(var(--kar-h) - 40px);
+  }
+  html.nbx-on .nbx-kar-lysbilde { gap: 14px; }
+  html.nbx-on .nbx-kar-etikett { margin-right: 70px; }
+  html.nbx-on .nbx-karusell .nbx-kar-tittel {
+    margin-right: 70px;
+    font-size: 18px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  html.nbx-on .nbx-kar-meta { flex-wrap: nowrap; overflow: hidden; margin-bottom: 8px; }
+  html.nbx-on .nbx-karusell .nbx-kar-handling { font-size: 12px; -webkit-line-clamp: 3; line-clamp: 3; }
+  html.nbx-on .nbx-karusell .nbx-kar-knapp { display: none; }
+  html.nbx-on .nbx-kar-piler { top: 10px; right: 10px; }
+  html.nbx-on .nbx-karusell .nbx-kar-pil { width: 28px; height: 28px; }
+  html.nbx-on .nbx-kar-prikker { padding: 0 14px 6px; }
+}
+@media (max-width: 520px) {
+  html.nbx-on .nbx-karusell .nbx-kar-plakat { display: none; }
+}

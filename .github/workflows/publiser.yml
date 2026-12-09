@@ -14,6 +14,8 @@
 # Manuelt: Actions → Publiser → Run workflow, og velg «amo» eller «selv».
 #
 # Versjonen merkes med taggen v<versjon>, så samme versjon ikke sendes to ganger.
+# Gir den opp mens den venter på signeringen (30 min), kjører du den på nytt senere: er
+# versjonen allerede sendt inn, hentes den signerte fila fra AMO (tools/hent-signert.py).
 # Hver versjon får med notatene til Mozillas reviewere fra hemmeligheten AMO_NOTATER
 # (så de ikke ligger åpent i repoet), og commit-meldingen blir versjonsnotatet.
 #
@@ -48,14 +50,17 @@ jobs:
       # Fast adresse uten videresending, som Firefox sjekker for nye versjoner
       OPPDATERING_URL: https://raw.githubusercontent.com/${{ github.repository }}/oppdateringer/updates.json
     steps:
+      # Hele historikken, så en kjøring startet for hånd finner meldingen til versjonen (se under)
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Les versjon og kanal
         id: v
         run: |
           VER=$(python3 -c "import json;print(json.load(open('manifest.json',encoding='utf-8'))['version'])")
           echo "ver=$VER" >> "$GITHUB_OUTPUT"
-          [ -n "$MELDING" ] || MELDING="$(git log -1 --format=%B 2>/dev/null || true)"
+          [ -n "$MELDING" ] || MELDING="$(git log -1 --format=%B -- manifest.json 2>/dev/null || true)"
           if [ "$KANALVALG" = "selv" ] || printf '%s' "$MELDING" | grep -qi '\[selv\]'; then
             echo "kanal=unlisted" >> "$GITHUB_OUTPUT"; echo "Kanal: selvdistribuert (GitHub-utgivelse)"
           else
@@ -98,7 +103,7 @@ jobs:
         env:
           AMO_NOTATER: ${{ secrets.AMO_NOTATER }}
         run: |
-          [ -n "$MELDING" ] || MELDING="$(git log -1 --format=%B 2>/dev/null || true)"
+          [ -n "$MELDING" ] || MELDING="$(git log -1 --format=%B -- manifest.json 2>/dev/null || true)"
           export MELDING
           python3 - <<'PY'
           import json, os, re
@@ -125,6 +130,18 @@ jobs:
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
           KANAL: ${{ steps.v.outputs.kanal }}
         run: |
+          VER=${{ steps.v.outputs.ver }}
+          # Selv: er versjonen allerede sendt inn (en tidligere kjøring ga opp mens den ventet på
+          # signeringen), hentes den signerte fila fra AMO i stedet for å sende den inn på nytt.
+          if [ "$KANAL" = "unlisted" ]; then
+            set +e
+            python3 tools/hent-signert.py "$VER" signert
+            rc=$?
+            set -e
+            if [ "$rc" -eq 0 ]; then exit 0; fi  # hentet
+            if [ "$rc" -eq 3 ]; then exit 1; fi  # sendt inn, men ikke godkjent ennå
+            # 2 = ikke sendt inn ennå, 1 = fikk ikke svar: send inn som vanlig
+          fi
           # Offentlig: bare send inn (gjennomgangen kan ta dager). Selv: vent på signeringen
           # (vanligvis minutter) og last ned den signerte .xpi-fila.
           if [ "$KANAL" = "listed" ]; then VENT=0; else VENT=1800000; fi
@@ -135,7 +152,10 @@ jobs:
           set -e
           if [ "$rc" -ne 0 ]; then
             if grep -qi "already exists" amo.log && [ "$KANAL" = "listed" ]; then
-              echo "::notice::Versjon ${{ steps.v.outputs.ver }} finnes allerede på AMO. Merker den som sendt."
+              echo "::notice::Versjon $VER finnes allerede på AMO. Merker den som sendt."
+            elif grep -qi "timeout" amo.log; then
+              echo "::error::Versjon $VER er sendt inn, men AMO har ikke signert den innen 30 minutter. Kjør Publiser på nytt senere (Actions → Publiser → Run workflow), så hentes den signerte fila og utgivelsen lages."
+              exit "$rc"
             elif grep -qi "metadata" amo.log; then
               echo "::error::AMO avviste innsendingen (se loggen over)."
               exit "$rc"
