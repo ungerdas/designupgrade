@@ -3,13 +3,14 @@ const $ = (id) => document.getElementById(id);
 const msg = (text, cls = '') => { $('msg').textContent = text; $('msg').className = cls; };
 
 const box = $('enabled');
-const VALG = { visning: 'kort', kortStr: 'normal' };
+const VALG = { kortStr: 'normal' };
 const skjulBokser = [...document.querySelectorAll('input[name="skjulSprak"]')];
-api.storage.local.get({ enabled: true, morktTema: false, morkModus: '', skjulSprak: [], skjulJulekalender: false, tmdbKey: '', ...VALG }).then((v) => {
+api.storage.local.get({ enabled: true, morktTema: false, morkModus: '', skjulSprak: [], skjulJulekalender: false, skjulKarusell: false, tmdbKey: '', ...VALG }).then((v) => {
   const { enabled, tmdbKey } = v;
   box.checked = enabled;
   skjulBokser.forEach((b) => { b.checked = (v.skjulSprak || []).includes(b.value); });
   $('skjulJulekalender').checked = !!v.skjulJulekalender;
+  $('skjulKarusell').checked = !!v.skjulKarusell;
   // Mørk modus: Av, Mørk eller Enda mørkere (eldre innstillinger har bare morktTema)
   const modus = v.morktTema ? (v.morkModus === 'morkere' ? 'morkere' : 'mork') : 'av';
   document.querySelectorAll('input[name="morkModus"]').forEach((r) => { r.checked = r.value === modus; });
@@ -61,3 +62,5 @@ skjulBokser.forEach((b) => b.addEventListener('change', () => {
 }));
 // Julekalenderen øverst på torrentlista
 $('skjulJulekalender').addEventListener('change', (e) => api.storage.local.set({ skjulJulekalender: e.target.checked }));
+// Karusellen øverst på torrentlista
+$('skjulKarusell').addEventListener('change', (e) => api.storage.local.set({ skjulKarusell: e.target.checked }));

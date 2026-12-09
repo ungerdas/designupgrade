@@ -707,17 +707,32 @@
     }
   });
 
+  // Bredden på torrentlista som en variabel på <html> (--nbx-liste-b), så julekalenderen,
+  // søkeboksen og karusellen over lista får nøyaktig samme bredde (sok.css, karusell.css),
+  // også når vinduet eller kortstørrelsen endres.
+  let listeRO = null;
+  function følgListebredde(el) {
+    listeRO?.disconnect();
+    const mål = () => {
+      const b = el.getBoundingClientRect().width;
+      if (b > 200) document.documentElement.style.setProperty('--nbx-liste-b', Math.round(b) + 'px');
+    };
+    listeRO = new ResizeObserver(mål);
+    listeRO.observe(el);
+    mål();
+  }
+
   // ---------- Tabellene ----------
+  // Torrentlistene vises alltid som kort (valget mellom kort og tabell er fjernet). Bare en
+  // tabell uten navnekolonne står igjen som tabell, med plakat i stedet for kategoribildet.
   // alternativ: «Alternativer» på torrentsiden – kort uten plakat (plakaten står øverst
   // på siden) og uten sorteringslinje (sidens egne sorteringslenker laster lista med AJAX).
-  // I tabellvisning står alternativene som før.
   async function forbered(table, { alternativ = false } = {}) {
     if (table.dataset.nbx) return;
     table.dataset.nbx = '1';
     if (!alternativ) table.classList.add('nbx-list');
-    const { visning } = await api.storage.local.get({ visning: 'kort' });
     const keys = kolonner(table);
-    const kortmodus = visning === 'kort' && keys.includes('name');
+    const kortmodus = keys.includes('name');
     if (alternativ) {
       rettOverskrift(table);
       if (!kortmodus) return;
@@ -738,6 +753,7 @@
       temaMork = MORKE_TEMAER.has(sidensTema());
       brukUtseende();
     }
+    if (!alternativ && table.id === 'torrentTable') følgListebredde(kortmodus ? liste : table);
     table.querySelectorAll('tr').forEach((tr) => {
       // Ønsker har ingen torrent ennå, så de får plakat, men ikke språk fra MediaInfo
       const a = erOnske ? tr.querySelector('a[href*="reqdetails.php?id="]') : torrentLenke(tr);
@@ -774,7 +790,7 @@
         return;
       }
 
-      // Tabellvisning: plakaten erstatter kategoribildene når den er lastet
+      // Tabell uten navnekolonne: plakaten erstatter kategoribildene når den er lastet
       tr.classList.add('nbx-row');
       if (!erOnske) merkSprak(tr, navn);
       catTd.classList.add('nbx-catcell');
@@ -922,8 +938,6 @@
   async function forberedTopp(table) {
     if (table.dataset.nbx) return;
     table.dataset.nbx = '1';
-    const { visning } = await api.storage.local.get({ visning: 'kort' });
-    if (visning !== 'kort') return; // tabellvisning: sidens egen tabell
     const keys = [...(table.rows[0]?.cells || [])].map((th) => th.className.trim().split(/\s+/)[0] || null);
     if (!keys.includes('name')) return;
     const liste = document.createElement('div');
@@ -1078,4 +1092,7 @@
       hentAlternativer(details);
     },
   });
+
+  // Felles hjelpere for andre filer (karusell.js), så de ikke må kopieres
+  NBX.verktøy = { esc, settHtml, lesSide, ikon, gjettType, seedNivå };
 })();

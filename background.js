@@ -1072,7 +1072,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
   }
   if (msg?.type === 'tom-buffer') {
     api.storage.local.get(null).then(async (all) => {
-      const keys = Object.keys(all).filter((k) => /^(f|s|t|e|mu|lb|sp|sa|st|a0):/.test(k));
+      const keys = Object.keys(all).filter((k) => /^(f|s|t|e|mu|lb|sp|sa|st|a0):/.test(k) || k === 'karusell');
       if (keys.length) await api.storage.local.remove(keys);
       reply({ removed: keys.length });
     });
@@ -1094,7 +1094,8 @@ async function ryddGammelt(forrige) {
   // ved oppdatering fra en slik versjon: før ble de slettet ved hver oppdatering, og da søkte
   // torrentsiden etter IMDb-id-en på nytt for hver torrent uten.
   const fraGammel = !!forrige && eldreEnn(forrige, '3.7.3');
-  const old = Object.keys(all).filter((k) => /^(meta|tmdb|imdb):/.test(k) || (fraGammel && k.startsWith('i:') && all[k] === '-') || k === 'spraakHeleSiden');
+  // «visning» (kort eller tabell) er fjernet i 3.13.0: torrentlistene er alltid kort
+  const old = Object.keys(all).filter((k) => /^(meta|tmdb|imdb):/.test(k) || (fraGammel && k.startsWith('i:') && all[k] === '-') || k === 'spraakHeleSiden' || k === 'visning');
   if (old.length) await api.storage.local.remove(old);
   try { await api.storage.sync.clear(); } catch { /* ikke brukt lenger */ }
 }

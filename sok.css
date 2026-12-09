@@ -50,3 +50,468 @@ html.nbx-on.nbx-tema-mork .nbx-idsok button {
 }
 html.nbx-on.nbx-tema-mork .nbx-idsok button:hover,
 html.nbx-on.nbx-tema-mork .nbx-idsok button:focus-visible { background: var(--bg-hover, #2c3247); border-color: var(--accent, #5b8def); }
+
+/* ---------- Søkeboksen på torrentlista som ett panel (sok.js: søkepanel) ----------
+   Samme bredde, ramme og knapper som kortene og karusellen. Søkefeltet står øverst,
+   kategoriene er knapper under, og sidens «Avansert søk» står bak «Flere filtre».
+   Fargene står i variabler: lyst som kortene, mørkt på sidens mørke temaer og i
+   Designupgrades mørke modus. Ikke på telefon (mobil.css har sin egen søkeboks). */
+html:not(.nbx-on) :is(.nbx-sp-filtre, .nbx-sp-alle),
+html.nbx-mobil :is(.nbx-sp-filtre, .nbx-sp-alle) { display: none !important; }
+html.nbx-on:not(.nbx-mobil) h1.nbx-sokepanel-tittel,
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel + br { display: none; }
+
+/* Fargene til panelene øverst på torrentlista (julekalenderen og søkeboksen): lyst som
+   kortene, mørkt på sidens mørke temaer og i Designupgrades mørke modus */
+html.nbx-on {
+  --sp-bg: #f3f3f3;
+  --sp-kant: #ccc;
+  --sp-tekst: #222;
+  --sp-sterk: #000;
+  --sp-svak: #6b7580;
+  --sp-felt: #fff;
+  --sp-feltkant: #b5c2cf;
+  --sp-knapp: #fff;
+  --sp-knapp-hover: #edf1f5;
+  --sp-on: #496686;
+  --sp-on-kant: #3d5878;
+  --sp-on-tekst: #fff;
+  --sp-fokus: rgba(73, 102, 134, 0.3);
+  --sp-r: 3px;
+  --sp-r-liten: 3px;
+}
+/* Sidens mørke temaer (BrokenStones, Matrix …): som de mørke kortene */
+html.nbx-on.nbx-mork {
+  --sp-bg: #2c2f33;
+  --sp-kant: #3d4146;
+  --sp-tekst: #d6cfc2;
+  --sp-sterk: #fff;
+  --sp-svak: #8d99a6;
+  --sp-felt: #232629;
+  --sp-feltkant: #4a4f55;
+  --sp-knapp: #24272b;
+  --sp-knapp-hover: #34383d;
+  --sp-fokus: rgba(255, 255, 255, 0.15);
+}
+/* Mørk modus i Designupgrade: temaets egne farger, som kortene og «Last ned» */
+html.nbx-on.nbx-tema-mork {
+  --sp-bg: var(--bg-panel, #1e2130);
+  --sp-kant: var(--border, #2a2f45);
+  --sp-tekst: var(--text, #d8dce8);
+  --sp-sterk: var(--text-bright, #fff);
+  --sp-svak: var(--text-muted, #7a8099);
+  --sp-felt: var(--bg-input, #1a1d28);
+  --sp-feltkant: var(--border-bright, #3a4060);
+  --sp-knapp: var(--bg-panel-alt, rgba(255, 255, 255, 0.04));
+  --sp-knapp-hover: var(--bg-hover, #2a2f45);
+  --sp-on: var(--accent-dim, #3a5cc4);
+  --sp-on-kant: var(--accent-dim, #3a5cc4);
+  --sp-on-tekst: #fff;
+  --sp-fokus: var(--accent-glow, rgba(78, 124, 255, 0.15));
+  --sp-r: var(--radius-lg, 8px);
+  --sp-r-liten: var(--radius, 5px);
+}
+html.nbx-on.nbx-tema-morkere {
+  --sp-on: #eceef2;
+  --sp-on-kant: #eceef2;
+  --sp-on-tekst: #0b0c0f;
+}
+
+
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: var(--nbx-liste-b, 1150px); /* samme bredde som torrentlista (liste.js) */
+  margin: 12px auto 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--sp-kant);
+  border-radius: var(--sp-r);
+  background: var(--sp-bg);
+  color: var(--sp-tekst);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
+}
+/* Før kortlista er målt: bredden kortstørrelsen gir */
+html.nbx-on.nbx-str-kompakt:not(.nbx-mobil) :is(form.nbx-sokepanel, #details.nbx-julepanel) { max-width: var(--nbx-liste-b, 920px); }
+html.nbx-on.nbx-str-mini:not(.nbx-mobil) :is(form.nbx-sokepanel, #details.nbx-julepanel) { max-width: var(--nbx-liste-b, 820px); }
+
+/* Delene i skjemaet: uten egne rammer og bakgrunner */
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchbox {
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Søkefeltet og knappene øverst */
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr > .nbx-sp-etikett { display: none; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchbox.searchstr {
+  order: -1;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr input[name="search"] {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  height: 38px;
+  margin: 0;
+  padding: 0 12px 0 36px;
+  border: 1px solid var(--sp-feltkant);
+  border-radius: var(--sp-r-liten);
+  background: var(--sp-felt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a93a0' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E") no-repeat 12px 50% / 16px 16px;
+  color: var(--sp-sterk);
+  font: inherit;
+  font-size: 14px;
+  box-shadow: none;
+  outline: none;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr input[name="search"]::placeholder { color: var(--sp-svak); opacity: 1; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr input[name="search"]:focus {
+  border-color: var(--sp-on);
+  box-shadow: 0 0 0 3px var(--sp-fokus);
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr :is(input[type="submit"], button.nbx-sp-filtre) {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  height: 38px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--sp-feltkant);
+  border-radius: var(--sp-r-liten);
+  background: var(--sp-knapp);
+  color: var(--sp-tekst);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr button.nbx-sp-filtre:hover,
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr button.nbx-sp-filtre[aria-expanded="true"] {
+  background: var(--sp-knapp-hover);
+  color: var(--sp-sterk);
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel button.nbx-sp-filtre svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel button.nbx-sp-filtre::after { content: "▾"; font-size: 11px; opacity: 0.75; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel button.nbx-sp-filtre[aria-expanded="true"]::after { content: "▴"; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel button.nbx-sp-filtre b {
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--sp-on);
+  color: var(--sp-on-tekst);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel button.nbx-sp-filtre b:empty { display: none; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr input[type="submit"] {
+  padding: 0 22px;
+  border-color: var(--sp-on-kant);
+  background: var(--sp-on);
+  color: var(--sp-on-tekst);
+  font-weight: 700;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr input[type="submit"]:hover { filter: brightness(1.1); }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.searchstr :is(input[type="submit"], button.nbx-sp-filtre):focus-visible {
+  outline: 2px solid var(--sp-on);
+  outline-offset: 2px;
+}
+
+/* Kategoriene, og underkategoriene (kodek, medium, kvalitet) når filtrene er åpne */
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.nbx-sp-kategorier {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel :is(#kategori_boxes, #codec_boxes, #medium_boxes, #kvalitet_boxes) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel :is(#kategori_boxes, #codec_boxes, #medium_boxes, #kvalitet_boxes) > br { display: none; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > .chead { display: none; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > a.nbx-sp-alle {
+  margin-left: auto;
+  padding: 0 2px;
+  color: var(--sp-svak) !important;
+  font-size: 12px;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > a.nbx-sp-alle:hover {
+  color: var(--sp-sterk) !important;
+  text-decoration: underline !important;
+}
+
+/* Radene med navn til venstre: underkategoriene, freeleech og sjangrene */
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel :is(#codec_boxes, #medium_boxes, #kvalitet_boxes, .nbx-sp-fl .adva_boxes),
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.nbx-sp-sjangre {
+  position: relative;
+  min-height: 28px;
+  padding-left: 86px;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel :is(#codec_boxes, #medium_boxes, #kvalitet_boxes) > .chead,
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_boxes::before,
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.nbx-sp-sjangre::before {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 80px;
+  margin: 0;
+  color: var(--sp-svak);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_boxes::before { content: "Freeleech"; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.nbx-sp-sjangre::before { content: "Sjanger"; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.nbx-sp-sjangre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_boxes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+/* Knappene: sidens avkrysningsboks er usynlig inni (Tab og mellomrom virker fortsatt) */
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel span.cat_cbox,
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_box {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  float: none;
+  width: auto;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--sp-feltkant);
+  border-radius: 4px;
+  background: var(--sp-knapp);
+  color: var(--sp-tekst);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel span.cat_cbox:hover,
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_box:hover { background: var(--sp-knapp-hover); }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel span.cat_cbox > input[type="checkbox"],
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_box > input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel span.cat_cbox > a,
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_box > a {
+  background: none;
+  color: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit;
+  text-decoration: none !important;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_box > br { display: none; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel span.cat_cbox:has(> input:checked),
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_box:has(> input:checked) {
+  border-color: var(--sp-on-kant);
+  background: var(--sp-on);
+  color: var(--sp-on-tekst);
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel span.cat_cbox:has(> input:focus-visible),
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-fl .adva_box:has(> input:focus-visible) {
+  outline: 2px solid var(--sp-on);
+  outline-offset: 2px;
+}
+
+/* Det avanserte søket: en strek over, og feltene med navnet over hvert felt */
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel > div.nbx-sp-felter {
+  padding-top: 14px;
+  border-top: 1px solid var(--sp-kant) !important;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-felter .adva_boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-felter .adva_box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--sp-svak);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 14px;
+  text-align: left;
+  text-transform: uppercase;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-felter .adva_box > br { display: none; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-felter .adva_box :is(select, input[type="text"]) {
+  box-sizing: border-box;
+  width: 170px;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--sp-feltkant);
+  border-radius: var(--sp-r-liten);
+  background-color: var(--sp-felt);
+  color: var(--sp-tekst);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: normal;
+  text-transform: none;
+}
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-felter .adva_box select { padding-right: 26px; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel .nbx-sp-felter .adva_box :is(select, input[type="text"]):focus {
+  border-color: var(--sp-on);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--sp-fokus);
+}
+
+/* ---------- Julekalenderen øverst i samme stil (sok.js: julepanel) ----------
+   Samme bredde, ramme og farger som søkeboksen. Tittelen er en rad med dagens luke ved
+   siden av (data-nbx-luke) og en pil til høyre; sidens «+» skjules. Sidens kode åpner og
+   lukker som før, og sok.js setter nbx-apen på tittelen når innholdet vises. */
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel {
+  box-sizing: border-box;
+  width: auto;
+  max-width: var(--nbx-liste-b, 1150px);
+  margin: 12px auto 0;
+  border: 1px solid var(--sp-kant);
+  border-radius: var(--sp-r);
+  background: var(--sp-bg);
+  color: var(--sp-tekst);
+  overflow: hidden;
+  text-align: left;
+}
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li {
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  background: none;
+  list-style: none;
+}
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.spacer { display: none; }
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li + li.title { border-top: 1px solid var(--sp-kant) !important; }
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.title {
+  position: relative;
+  font-size: 13.5px;
+  letter-spacing: normal;
+}
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.title:hover { background: var(--sp-knapp-hover); }
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.title > a.show_hide_item {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 44px 12px 18px;
+  color: var(--sp-sterk) !important;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none !important;
+}
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.title > a.show_hide_item > span { display: none; }
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.title > a.show_hide_item::after {
+  content: attr(data-nbx-luke);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sp-svak);
+  font-size: 12.5px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.title::after {
+  content: "▾";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  transform: translateY(-50%);
+  color: var(--sp-svak);
+  font-size: 12px;
+  pointer-events: none;
+}
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.title.nbx-apen::after { content: "▴"; }
+html.nbx-on:not(.nbx-mobil) #details.nbx-julepanel > ul > li.item {
+  display: block;
+  width: auto;
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--sp-kant) !important;
+  color: var(--sp-tekst);
+}
