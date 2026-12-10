@@ -56,8 +56,8 @@ html.nbx-on.nbx-tema-mork .nbx-idsok button:focus-visible { background: var(--bg
    kategoriene er knapper under, og sidens «Avansert søk» står bak «Flere filtre».
    Fargene står i variabler: lyst som kortene, mørkt på sidens mørke temaer og i
    Designupgrades mørke modus. Ikke på telefon (mobil.css har sin egen søkeboks). */
-html:not(.nbx-on) :is(.nbx-sp-filtre, .nbx-sp-alle),
-html.nbx-mobil :is(.nbx-sp-filtre, .nbx-sp-alle) { display: none !important; }
+html:not(.nbx-on) :is(.nbx-sp-filtre, .nbx-sp-lenke),
+html.nbx-mobil :is(.nbx-sp-filtre, .nbx-sp-lenke) { display: none !important; }
 html.nbx-on:not(.nbx-mobil) h1.nbx-sokepanel-tittel,
 html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel + br { display: none; }
 
@@ -265,7 +265,7 @@ html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel :is(#kategori_boxes, #codec_boxes
 }
 html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel :is(#kategori_boxes, #codec_boxes, #medium_boxes, #kvalitet_boxes) > br { display: none; }
 html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > .chead { display: none; }
-html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > a.nbx-sp-alle {
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > a.nbx-sp-lenke {
   margin-left: auto;
   padding: 0 2px;
   color: var(--sp-svak) !important;
@@ -273,7 +273,9 @@ html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > a.nbx-sp-alle {
   text-decoration: none !important;
   white-space: nowrap;
 }
-html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > a.nbx-sp-alle:hover {
+/* «Fjern Ny-tag» og «Vis alle torrents» side om side helt til høyre */
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > a.nbx-sp-lenke + a.nbx-sp-lenke { margin-left: 14px; }
+html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel #kategori_boxes > a.nbx-sp-lenke:hover {
   color: var(--sp-sterk) !important;
   text-decoration: underline !important;
 }
