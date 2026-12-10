@@ -274,16 +274,43 @@
       oppdater();
     }
 
-    // «Vis alle torrents» fra overskriften står til høyre for kategoriene
-    const alle = tittel.querySelector('a[href*="all=1"]');
+    // Lenkene fra overskriften står til høyre for kategoriene, siden overskriften er skjult i
+    // panelet: «Fjern Ny-tag» (bare når det er nye torrenter siden sist) og «Vis alle torrents».
+    // «Fjern Ny-tag» trykker på sidens egen lenke, så sidens kode gjør jobben som før.
     const kat = form.querySelector('#kategori_boxes');
-    if (alle && kat && !kat.querySelector('.nbx-sp-alle')) {
+    if (!kat) return;
+    for (const gammel of kat.querySelectorAll(':scope > :is(.nbx-sp-alle, .nbx-sp-nytag)')) gammel.remove();
+    const nyTag = tittel.querySelector('#lb_link');
+    if (nyTag) {
+      const fjern = document.createElement('a');
+      fjern.className = 'nbx-sp-lenke nbx-sp-nytag';
+      fjern.href = '#';
+      fjern.textContent = nyTag.textContent.trim() || 'Fjern Ny-tag';
+      fjern.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (form.dataset.nbxEier === EIER) nyTag.click();
+      });
+      kat.append(fjern);
+    }
+    const alle = tittel.querySelector('a[href*="all=1"]');
+    if (alle) {
       const ny = document.createElement('a');
-      ny.className = 'nbx-sp-alle';
+      ny.className = 'nbx-sp-lenke nbx-sp-alle';
       ny.href = alle.getAttribute('href');
       ny.textContent = 'Vis alle torrents';
       kat.append(ny);
     }
+  }
+
+  // «Fjern Ny-tag» (sidens lenke, også på mobil der overskriften vises): sidens kode skjuler
+  // bare sine egne merker, så «Ny» på kortene (liste.js) og lenken i panelet fjernes her.
+  function fjernNyTag() {
+    const lenke = document.getElementById('lb_link');
+    if (!lenke || lenke.dataset.nbxFulgt === EIER) return;
+    lenke.dataset.nbxFulgt = EIER;
+    lenke.addEventListener('click', () => {
+      for (const el of document.querySelectorAll('.nbx-ny, .nbx-sp-nytag')) el.remove();
+    });
   }
 
   // ---------- Julekalenderen øverst i samme stil ----------
@@ -325,6 +352,7 @@
       if (NBX.side === 'browse') {
         tmdbBoks();
         søkepanel();
+        fjernNyTag();
         julepanel();
       }
     },
