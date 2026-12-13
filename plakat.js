@@ -353,8 +353,9 @@
   }
 
   // ---------- Podkaster ----------
-  // Omslag, utgiver og sjangre fra Apple Podcasts, og episoden (tittel, dato, lengde og beskrivelse)
-  // når releasen er én episode. Sesong, episode, dato og kilde fra releasenavnet.
+  // Omslag, utgiver og sjangre fra Apple Podcasts (eller PodMe, for podkaster som bare finnes der),
+  // og episoden (tittel, dato, lengde og beskrivelse) når releasen er én episode. Sesong, episode,
+  // dato og kilde fra releasenavnet.
   const datoFmt = (d, valg) => new Date(d).toLocaleDateString('nb-NO', { timeZone: 'Europe/Oslo', ...valg });
   const HEL_DATO = { day: 'numeric', month: 'long', year: 'numeric' };
   function podDatoTekst(fra, til) {
@@ -372,7 +373,7 @@
   function fyllPodkast(hero, p, navn, ferdig = true) {
     hero.classList.toggle('nbx-loading', !ferdig);
     const t = p.tolket || {};
-    const funnet = p.source === 'itunes';
+    const funnet = p.source === 'itunes' || p.source === 'podme';
     const e = funnet ? p.episode : null;
     const tittel = (funnet ? p.name : t.navn) || navn;
     let under = (e && e.title) || t.undertittel || '';
@@ -411,13 +412,15 @@
 
     const badges = (funnet ? p.genres || [] : []).map((g) => `<span class="nbx-b nbx-b-genre">${esc(g)}</span>`);
     const lenke = (e && e.link) || (funnet && p.link);
-    if (lenke) badges.push(idBadge('apple', 'Apple Podcasts', e && e.link ? 'Episoden' : 'Podkasten', lenke));
+    if (lenke) badges.push(p.source === 'podme' ? idBadge('podme', 'PodMe', e && e.link ? 'Episoden' : 'Podkasten', lenke)
+      : idBadge('apple', 'Apple Podcasts', e && e.link ? 'Episoden' : 'Podkasten', lenke));
     settHtml(hero.querySelector('.nbx-hero-badges'), badges.join(''));
 
     const plot = hero.querySelector('.nbx-hero-plot');
     if (plot && e?.description) plot.textContent = e.description;
-    else if (plot && ferdig && !funnet && p.manglerTilgang) settHtml(plot, '<span class="nbx-hint">Klikk på Designupgrade-ikonet og «Gi tilgang» for å få omslag og info fra Apple Podcasts.</span>');
-    else if (plot && ferdig && !funnet && p.feil) settHtml(plot, '<span class="nbx-hint">Fikk ikke svar fra Apple Podcasts akkurat nå. Last siden på nytt om litt.</span>');
+    else if (plot && ferdig && funnet && p.description) plot.textContent = p.description; // podkasten (PodMe)
+    else if (plot && ferdig && !funnet && p.manglerTilgang) settHtml(plot, '<span class="nbx-hint">Klikk på Designupgrade-ikonet og «Gi tilgang» for å få omslag og info fra Apple Podcasts og PodMe.</span>');
+    else if (plot && ferdig && !funnet && p.feil) settHtml(plot, '<span class="nbx-hint">Fikk ikke svar fra Apple Podcasts eller PodMe akkurat nå. Last siden på nytt om litt.</span>');
     else if (plot && ferdig) plot.remove();
   }
 
@@ -622,7 +625,7 @@
         // Det andre spørsmålet søker også på nytt hvis podkasten ikke ble funnet sist.
         const spør = (detaljer) => api.runtime.sendMessage({ type: 'podcast', navn: name, detaljer }).then((p) => (p && !p.error ? p : null), () => null);
         let p = await spør(false);
-        if (p && p.source === 'itunes') fyllPodkast(hero, p, name, false);
+        if (p && p.source !== 'none') fyllPodkast(hero, p, name, false);
         p = (await spør(true)) || p;
         fyllPodkast(hero, p || { source: 'none' }, name);
         return;
