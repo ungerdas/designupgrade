@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Designupgrade",
-  "version": "3.13.2",
+  "version": "3.13.3",
   "description": "Små designjusteringer: plakat og handling fra TMDB, musikk- og spillcover, kortvisning med plakater, mørk modus og mobilvisning.",
   "icons": {
     "16": "icons/icon16.png",
@@ -20,7 +20,9 @@
     "https://api.nb.no/*",
     "https://store.steampowered.com/*",
     "https://api.steampowered.com/*",
-    "https://itunes.apple.com/*"
+    "https://itunes.apple.com/*",
+    "https://api.podme.com/*",
+    "https://podme.com/*"
   ],
   "background": {
     "scripts": [
