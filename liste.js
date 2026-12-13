@@ -195,10 +195,10 @@
   // ---------- Plakat-kø ----------
   const posters = { waiting: new Map(), active: 0 };
   // q = { tmdb?, imdb?, title?, year?, kind? }: TMDB-id (lært på torrentsiden) først, så
-  // IMDb-id, ellers (eller i tillegg) tittelsøk hos TMDB. Musikk, lydbøker og spill har
-  // releasenavnet i q.musikk, q.bok og q.spill (spill også Steam-id lært på torrentsiden).
+  // IMDb-id, ellers (eller i tillegg) tittelsøk hos TMDB. Musikk, lydbøker, spill og podkaster har
+  // releasenavnet i q.musikk, q.bok, q.spill og q.podcast (spill også Steam-id lært på torrentsiden).
   function wantPoster(q, thumb) {
-    const k = q.spill ? 'sp|' + (q.spillId || q.spill) : q.musikk ? 'mu|' + q.musikk : q.bok ? 'lb|' + q.bok : q.tmdb ? `tm|${q.tmdb.kind}/${q.tmdb.id}` : q.imdb || ['t', q.kind, q.title, q.year].join('|');
+    const k = q.spill ? 'sp|' + (q.spillId || q.spill) : q.musikk ? 'mu|' + q.musikk : q.bok ? 'lb|' + q.bok : q.podcast ? 'pc|' + q.podcast : q.tmdb ? `tm|${q.tmdb.kind}/${q.tmdb.id}` : q.imdb || ['t', q.kind, q.title, q.year].join('|');
     if (!posters.waiting.has(k)) posters.waiting.set(k, { q, thumbs: [] });
     posters.waiting.get(k).thumbs.push(thumb);
     pumpPosters();
@@ -209,9 +209,10 @@
       posters.waiting.delete(k);
       posters.active++;
       // Musikk: cover fra Deezer/MusicBrainz (kvadratisk). Lydbøker: omslag fra
-      // Nasjonalbiblioteket. Spill: cover fra Steam. Ellers plakat fra TMDB.
+      // Nasjonalbiblioteket. Spill: cover fra Steam. Podkaster: omslag fra Apple Podcasts
+      // (kvadratisk). Ellers plakat fra TMDB.
       const melding = q.spill ? { type: 'spill', navn: q.spill, appid: q.spillId } : q.musikk ? { type: 'musikk', navn: q.musikk }
-        : q.bok ? { type: 'lydbok', navn: q.bok } : { type: 'film', ...q };
+        : q.bok ? { type: 'lydbok', navn: q.bok } : q.podcast ? { type: 'podcast', navn: q.podcast } : { type: 'film', ...q };
       api.runtime.sendMessage(melding).then((f) => {
         const url = f && (f.thumb || f.poster);
         if (!url) return;
@@ -222,11 +223,12 @@
           img.onload = () => {
             t.replaceChildren(img);
             t.dataset.stor = img.src === f.coverFull ? f.coverFull : f.poster || f.cover || url;
-            if (q.musikk) {
+            if (q.musikk || q.podcast) {
               t.classList.add('nbx-kvadrat');
               t.dataset.kvadrat = '1';
               t.style.setProperty('--cover', `url("${img.src.replace(/["\\]/g, '')}")`);
-              if (f.artist || f.title) t.title = [f.artist, f.kind === 'artist' ? '' : f.title].filter(Boolean).join(' – ');
+              if (q.musikk && (f.artist || f.title)) t.title = [f.artist, f.kind === 'artist' ? '' : f.title].filter(Boolean).join(' – ');
+              if (q.podcast && f.name) t.title = [f.name, f.artist].filter(Boolean).join(' – ');
             }
             if (q.bok && (f.author || f.title)) t.title = [f.author, f.title].filter(Boolean).join(' – ');
             if (q.spill && f.name) t.title = f.name;
@@ -777,6 +779,7 @@
       // Musikk: cover og albuminfo slås opp fra releasenavnet (bakgrunnen tolker det)
       if (/^musikk$/i.test(cat) && !erOnske && !alternativ) q.musikk = a.getAttribute('title') || a.textContent.trim();
       if (/^lydb/i.test(cat) && !erOnske && !alternativ) q.bok = a.getAttribute('title') || a.textContent.trim();
+      if (/^podcasts?$/i.test(cat) && !erOnske && !alternativ) q.podcast = a.getAttribute('title') || a.textContent.trim();
       // Spill: cover fra Steam, slått opp på tittelen i releasenavnet
       if (/^spill$/i.test(cat) && !erOnske && !alternativ) q.spill = a.getAttribute('title') || a.textContent.trim();
 
@@ -826,7 +829,7 @@
     const known = medTid.length ? await api.storage.local.get(medTid.flatMap((r) => ['m:' + r.tid, 'k:' + r.tid, 'g:' + r.tid])) : {};
     for (const r of medTid) {
       const tm = String(known['k:' + r.tid] || '').match(/^(movie|tv)\/(\d{1,9})$/);
-      if (tm && !r.utenPlakat && !r.q.musikk && !r.q.bok && !r.q.spill) r.q.tmdb = { kind: tm[1], id: tm[2] };
+      if (tm && !r.utenPlakat && !r.q.musikk && !r.q.bok && !r.q.spill && !r.q.podcast) r.q.tmdb = { kind: tm[1], id: tm[2] };
       const steamId = String(known['g:' + r.tid] || '');
       if (r.q.spill && /^\d{1,9}$/.test(steamId)) r.q.spillId = steamId;
       const m = known['m:' + r.tid];
@@ -842,7 +845,7 @@
         if (!e.isIntersecting) continue;
         near.unobserve(e.target);
         const r = byEl.get(e.target);
-        if (r && (r.q.tmdb || r.q.imdb || r.q.title || r.q.musikk || r.q.bok || r.q.spill)) wantPoster(r.q, r.thumb);
+        if (r && (r.q.tmdb || r.q.imdb || r.q.title || r.q.musikk || r.q.bok || r.q.spill || r.q.podcast)) wantPoster(r.q, r.thumb);
       }
     }, { rootMargin: '800px 0px' });
     const seen = new IntersectionObserver((entries) => {

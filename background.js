@@ -611,7 +611,36 @@ function nb(sti = '', params = {}) {
 // «Forfatter - Tittel», «Forfatter - Serie - Tittel (13)», «Etternavn, Fornavn - Tittel»,
 // «Forfatter - Tittel - 2025 - M4B - 128kbps», «Forfatter - Tittel (2019) [MP3/64]»,
 // «Tittel - Forfatter» (prøves omvendt), samlepakker «(1-3)» slås ikke opp.
+// Scenenavn med punktum: «Kjersti.Kvam.Ute.Av.Kontroll.2025.NORWEGiAN.AUDiOBOOK.WEB-DL.AAC-NORViNE».
+// Alt fra språket, AUDiOBOOK, kilden eller kodeken og utover er merking, og året står rett foran.
+// Hvor forfatteren slutter og tittelen begynner, står ikke i navnet: det avgjøres mot treffene
+// hos Nasjonalbiblioteket (nbSceneBok). Til visning gjettes det på to ord til forfatteren, og
+// tre til for hver «og» rett etter («Eirik.Kristoffersen.Og.Frode.Kristoffersen.Beredt»).
+const SCENE_MERKE = /^(?:norwegian|norsk|nordic|swedish|danish|english|finnish|multi|audiobooks?|lydbok|abook|unabridged|web-?dl|webrip|retail|cdrip|cd|aac|mp3|m4b|m4a|flac|opus|ogg)$/i;
+function sceneBok(navn) {
+  const s = String(navn).trim();
+  if (/\s/.test(s) || (s.match(/\./g) || []).length < 3) return null;
+  const biter = s.split('.');
+  const i = biter.findIndex((b, n) => n > 0 && (SCENE_MERKE.test(b) || SCENE_MERKE.test(b.split('-')[0])));
+  if (i < 1) return null;
+  let slutt = i;
+  let år = '';
+  if (i >= 2 && /^(?:18|19|20)\d{2}$/.test(biter[i - 1])) { år = biter[i - 1]; slutt = i - 1; }
+  const ord = biter.slice(0, slutt).filter(Boolean);
+  if (!ord.length) return null;
+  const pakke = /\bsamlet\b|\bsamling\b|\bminipack\b|^\d+-\d+$/i.test(ord.join(' '));
+  return { ord, år, pakke };
+}
+
 function bokFraNavn(navn) {
+  const scene = sceneBok(navn);
+  if (scene) {
+    let k = scene.ord.length > 2 ? 2 : 0;
+    while (k && /^(?:og|and|&)$/i.test(scene.ord[k] || '') && scene.ord.length > k + 3) k += 3;
+    const tittel = scene.ord.slice(k).join(' ');
+    const forfatter = scene.ord.slice(0, k).join(' ').replace(/\s(og|and)\s/gi, (m) => m.toLowerCase());
+    return { forfatter, tittel, deler: [tittel], år: scene.år, pakke: scene.pakke, delNr: '', scene: scene.ord };
+  }
   let år = '';
   // Årstallsspenn i tittelen («Dynastiet Romanov 1613-1918», «1939-1945») hører til tittelen:
   // ikke år, ikke samlepakke. Bindestreken byttes med tankestrek, så reglene under lar det være.
@@ -667,7 +696,46 @@ function bokPoeng(k, p, del) {
 const NORSK_SPRÅK = new Set(['nob', 'nno', 'nor']);
 const nbBilde = (it, høyde) => (it._links?.thumbnail_custom?.href || '').replace('{width},{height}', `0,${høyde}`);
 
+// Treffene som er samme bok. poeng(k) gir { s, pp } (pp: tolkningen av navnet som passet) eller null.
+function bokTreff(svar, poeng) {
+  const treff = [];
+  for (const it of svar._embedded?.items || []) {
+    const md = it.metadata || {};
+    const k = { tittel: (md.title || '').replace(/\s+/g, ' ').trim(), forfattere: (md.creators || []).map(snuNavn), år: md.originInfo?.issued || '' };
+    const r = poeng(k);
+    if (!r) continue;
+    const språk = (md.languages || []).map((l) => l.code);
+    treff.push({ it, md, k, s: r.s, pp: r.pp, norsk: !språk.length || språk.some((x) => NORSK_SPRÅK.has(x)), bilde: !!nbBilde(it, 1) });
+  }
+  return treff;
+}
+
+// Norsk utgave med omslag først, så best treff, så året i navnet, så den eldste
+function bokSvar(treff) {
+  const årAvstand = (t) => (t.pp.år && /^\d{4}/.test(t.k.år) ? Math.abs(+t.k.år.slice(0, 4) - +t.pp.år) : 50);
+  treff.sort((a, b) => (b.norsk - a.norsk) || (b.bilde - a.bilde) || (b.s - a.s) || (årAvstand(a) - årAvstand(b)) || a.k.år.localeCompare(b.k.år));
+  const { it, md, k, pp } = treff[0];
+  const [tittel, under = ''] = k.tittel.split(/\s+:\s+/);
+  // Forfatterne som står i navnet («Eirik Kristoffersen og Frode Kristoffersen»), ellers den første
+  const iNavnet = new Set(bokOrd(pp.forfatter));
+  const navngitte = k.forfattere.filter((n) => { const o = bokOrd(n); return o.length && o.every((w) => iNavnet.has(w)); }).slice(0, 3);
+  const forfatter = navngitte.length > 1 ? `${navngitte.slice(0, -1).join(', ')} og ${navngitte[navngitte.length - 1]}`
+    : navngitte[0] || k.forfattere[0] || pp.forfatter;
+  return {
+    source: 'nb', v: BOK_V, kind: 'bok', id: it.id,
+    title: tittel.trim(), subtitle: /^(roman|spenningsroman|kriminalroman|krim|thriller|noveller|dikt|fortelling|fortellinger|barnebok)$/i.test(under.trim()) ? '' : under.trim(),
+    author: forfatter, creators: k.forfattere, year: (k.år.match(/\d{4}/) || [''])[0], publisher: md.originInfo?.publisher || '',
+    cover: nbBilde(it, 600) || '', thumb: nbBilde(it, 300) || '',
+    link: `https://www.nb.no/items/${it.id}`,
+    // Andre norske utgaver av samme bok, for omtale når denne mangler
+    utgaver: treff.filter((t) => t.it.id !== it.id && t.norsk && somNavn(t.k.tittel.split(/\s+:\s+/)[0]) === somNavn(tittel)).slice(0, 3).map((t) => t.it.id),
+  };
+}
+
+const nbSpørring = (s) => String(s).replace(/[^\p{L}\p{N}\s.'-]/gu, ' ').replace(/\s+/g, ' ').trim();
+
 async function nbBok(p) {
+  if (p.scene) return nbSceneBok(p);
   const deler = p.delNr ? [p.deler[p.deler.length - 1], p.tittel] : [p.tittel, p.deler[0]];
   const omvendt = p.forfatter ? { ...p, forfatter: p.tittel, tittel: p.forfatter, deler: [p.forfatter], delNr: '' } : null;
   const forsøk = [];
@@ -675,36 +743,45 @@ async function nbBok(p) {
   forsøk.push([p, deler[0], false]); // bare tittelen: forfatteren kan være skrevet annerledes («JRR Tolkien»)
   if (omvendt) forsøk.push([omvendt, omvendt.tittel, true]); // «Tittel - Forfatter»
   for (const [pp, del, medForfatter] of forsøk) {
-    const q = [del.replace(/\([^)]*\)/g, ' '), medForfatter ? pp.forfatter : ''].join(' ').replace(/[^\p{L}\p{N}\s.'-]/gu, ' ').replace(/\s+/g, ' ').trim();
+    const q = nbSpørring([del.replace(/\([^)]*\)/g, ' '), medForfatter ? pp.forfatter : ''].join(' '));
     if (!q) continue;
     const svar = await nb('', { q, filter: 'mediatype:bøker', size: 25 });
-    const treff = [];
-    for (const it of svar._embedded?.items || []) {
-      const md = it.metadata || {};
-      const k = { tittel: (md.title || '').replace(/\s+/g, ' ').trim(), forfattere: (md.creators || []).map(snuNavn), år: md.originInfo?.issued || '' };
-      const s = bokPoeng(k, pp, del);
-      if (!s) continue;
-      const språk = (md.languages || []).map((l) => l.code);
-      treff.push({ it, md, k, s, norsk: !språk.length || språk.some((x) => NORSK_SPRÅK.has(x)), bilde: !!nbBilde(it, 1) });
-    }
-    if (!treff.length) continue;
-    // Norsk utgave med omslag først, så best treff, så året i navnet, så den eldste
-    const årAvstand = (t) => (pp.år && /^\d{4}/.test(t.k.år) ? Math.abs(+t.k.år.slice(0, 4) - +pp.år) : 50);
-    treff.sort((a, b) => (b.norsk - a.norsk) || (b.bilde - a.bilde) || (b.s - a.s) || (årAvstand(a) - årAvstand(b)) || a.k.år.localeCompare(b.k.år));
-    const { it, md, k } = treff[0];
-    const [tittel, under = ''] = k.tittel.split(/\s+:\s+/);
-    const forfatter = k.forfattere[0] || pp.forfatter;
-    return {
-      source: 'nb', v: BOK_V, kind: 'bok', id: it.id,
-      title: tittel.trim(), subtitle: /^(roman|spenningsroman|kriminalroman|krim|thriller|noveller|dikt|fortelling|fortellinger|barnebok)$/i.test(under.trim()) ? '' : under.trim(),
-      author: forfatter, creators: k.forfattere, year: (k.år.match(/\d{4}/) || [''])[0], publisher: md.originInfo?.publisher || '',
-      cover: nbBilde(it, 600) || '', thumb: nbBilde(it, 300) || '',
-      link: `https://www.nb.no/items/${it.id}`,
-      // Andre norske utgaver av samme bok, for omtale når denne mangler
-      utgaver: treff.filter((t) => t.it.id !== it.id && t.norsk && somNavn(t.k.tittel.split(/\s+:\s+/)[0]) === somNavn(tittel)).slice(0, 3).map((t) => t.it.id),
-    };
+    const treff = bokTreff(svar, (k) => { const s = bokPoeng(k, pp, del); return s ? { s, pp } : null; });
+    if (treff.length) return bokSvar(treff);
   }
   return null;
+}
+
+// Scenenavn: hele navnet søkes, og hvert treff prøves mot alle måter å dele navnet i forfatter
+// og tittel på (forfatteren er de første ordene, oftest to: «Kjersti Kvam», «Jørn Lier Horst»,
+// og flere når to har skrevet den: «Eirik Kristoffersen og Frode Kristoffersen»).
+// Uten forfatter (bare tittelen i navnet) prøves bare om ingen deling med forfatter passer.
+async function nbSceneBok(p) {
+  const ord = p.scene;
+  const delinger = [];
+  for (let n = 0; n <= Math.min(7, ord.length - 1); n++) {
+    const tittel = ord.slice(n).join(' ');
+    delinger.push({ forfatter: ord.slice(0, n).join(' '), tittel, deler: [tittel], år: p.år, delNr: '' });
+  }
+  const q = nbSpørring(ord.join(' '));
+  if (!q) return null;
+  const svar = await nb('', { q, filter: 'mediatype:bøker', size: 40 });
+  // Står forfatteren først blant opphavspersonene, er det boka selv og ikke for eksempel et
+  // teaterprogram om den («1984 : av George Orwell» av Erika Hebbert, Orwell som nummer to)
+  const først = (k, d) => (bokOrd(k.forfattere[0] || '').some((w) => bokOrd(d.forfatter).includes(w)) ? 0.5 : 0);
+  const finn = (kandidater, bareHovedtittel) => bokTreff(svar, (k) => {
+    // Uten forfatter må hovedtittelen alene dekke navnet (ikke «… : av George Orwell»)
+    const kk = bareHovedtittel ? { ...k, tittel: k.tittel.split(/\s+:\s+|:\s/)[0] } : k;
+    let best = null;
+    for (const d of kandidater) {
+      const s = bokPoeng(kk, d, d.tittel);
+      if (s && (!best || s + først(k, d) > best.s)) best = { s: s + først(k, d), pp: d };
+    }
+    return best;
+  });
+  let treff = finn(delinger.filter((d) => d.forfatter), false);
+  if (!treff.length) treff = finn(delinger.filter((d) => !d.forfatter), true);
+  return treff.length ? bokSvar(treff) : null;
 }
 
 // «Romanar» er nynorsk for «Romaner»: én av hver, stor forbokstav
@@ -767,6 +844,285 @@ async function finnLydbok(msg) {
     } catch { /* vis det vi har */ }
   }
   return { ...data, tolket };
+}
+
+// ---------------------------------------------------------------------------
+// Podkaster: omslag, utgiver og sjanger fra Apple Podcasts (iTunes-søket), og på
+// torrentsiden også episoden: tittel, dato, lengde og beskrivelse. Ingen nøkkel.
+// Bare podkastens navn sendes (og id-en Apple ga den, når episoden slås opp).
+// ---------------------------------------------------------------------------
+const ITUNES = 'https://itunes.apple.com';
+// Søket trenger vertstillatelse: Apple sender Access-Control-Allow-Origin til nettsider, men ikke
+// alltid til utvidelser (Firefox stoppet svaret). Uten tillatelsen ber torrentsiden om «Gi tilgang».
+async function harItunes() {
+  try { return await api.permissions.contains({ origins: [ITUNES + '/*'] }); } catch { return true; }
+}
+const POD_V = 1;
+// Apple tillater omtrent 20 kall i minuttet: høyst 18 i løpet av ett minutt, med litt luft
+// mellom hvert. Svarer Apple 403 eller 429, venter vi et minutt.
+const itunesKø = kø(250);
+const itunesKall = [];
+let itunesPause = 0;
+async function itunesTur() {
+  for (;;) {
+    const nå = Date.now();
+    if (nå < itunesPause) throw new Error('iTunes venter');
+    while (itunesKall.length && nå - itunesKall[0] >= 60e3) itunesKall.shift();
+    if (itunesKall.length < 18) { itunesKall.push(nå); return; }
+    await new Promise((r) => setTimeout(r, 60e3 - (nå - itunesKall[0]) + 20));
+  }
+}
+function itunes(sti, params = {}) {
+  return itunesKø(async () => {
+    await itunesTur();
+    const url = new URL(ITUNES + sti);
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+    const res = await fetch(url);
+    if (res.status === 403 || res.status === 429) itunesPause = Date.now() + 60e3;
+    if (!res.ok) throw new Error('iTunes ' + res.status);
+    return res.json();
+  });
+}
+
+// Kilder i releasenavnet, og merking (språk, format, «komplett»). «Podcast» er ofte en del av
+// navnet («Tore og Haralds podcast»), så det ordet regnes ikke som merking.
+const POD_KILDE = { podme: 'PodMe', podimo: 'Podimo', storytel: 'Storytel', spotify: 'Spotify' };
+const POD_MERKE = /^(?:norwegian|norsk|nordic|swedish|danish|english|multi|web-?dl|webrip|aac|mp3|m4a|m4b|opus|ogg|flac|vbr|proper|repack|komplett|complete|samling)$/i;
+const podOrd = (s) => norm(s).replace(/aa/g, 'a').split(' ').filter((w) => w && w !== 'og' && w !== 'and'); // «Statsraad» = «Statsråd», «&» = «og»
+const podBort = (a) => (a.length > 1 && /^(?:podcast|podkast|podden|pod)$/.test(a[a.length - 1]) ? a.slice(0, -1) : a);
+const erStart = (a, b) => a.length <= b.length && a.every((w, i) => w === b[i]);
+const podDato = (d, m, å) => (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? `${å}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '');
+
+// Én del av navnet («Karibia.2026.12.11.E11.Bård.Har.Syklet.Laks.NORWEGiAN.PODME…»): navnet står
+// først, så kommer kilde, merking, år eller dato, sesong og episode. Ordene rett etter datoen eller
+// episoden er episodens (eller sesongens) tittel.
+function podDel(del) {
+  const t = del.split(/[.\s_]+/).filter(Boolean);
+  const p = { navnOrd: [], tittelOrd: [], dato: '', til: '', år: '', sesong: '', sesongTil: '', ep: '', epTil: '', kilde: '', komplett: false };
+  let forbiNavnet = false;
+  let tittel = 0; // 1: ordene som kommer er tittelen, 2: tittelen er ferdig
+  for (let i = 0; i < t.length; i++) {
+    const w = t[i];
+    let merke = i > 0;
+    let start = false; // dato, sesong eller episode: tittelen kan komme etter
+    let m;
+    if (!merke) { /* første ord er alltid navnet */ }
+    else if (POD_KILDE[w.toLowerCase()]) p.kilde ||= POD_KILDE[w.toLowerCase()];
+    else if (POD_MERKE.test(w) || POD_MERKE.test(w.split('-')[0])) { if (/^(?:komplett|complete)$/i.test(w)) p.komplett = true; }
+    else if (/^(?:19|20)\d{2}$/.test(w)) {
+      p.år ||= w;
+      start = true;
+      const a = t[i + 1] || '';
+      const b = t[i + 2] || '';
+      if (/^\d{1,2}$/.test(a) && /^\d{1,2}$/.test(b) && podDato(b, a, w)) { // 2026.12.11
+        p.dato ||= podDato(b, a, w);
+        i += 2;
+      } else if ((m = a.match(/^(\d{2})(\d{2})(?:-(\d{2})(\d{2}))?$/)) && podDato(m[1], m[2], w)) { // 2026.0712-0912 (dag og måned)
+        if (!p.dato) {
+          p.dato = podDato(m[1], m[2], w);
+          const til = m[3] ? podDato(m[3], m[4], w) : '';
+          if (til && til !== p.dato) p.til = til < p.dato ? podDato(m[3], m[4], +w + 1) : til;
+        }
+        i += 1;
+      }
+    } else if ((m = w.match(/^((?:19|20)\d{2})-(\d{2})-(\d{2})$/)) && podDato(m[3], m[2], m[1])) { // 2025-03-24
+      p.dato ||= podDato(m[3], m[2], m[1]);
+      p.år ||= m[1];
+      start = true;
+    } else if ((m = w.match(/^s(\d{1,3})(?:e(\d{1,4})(?:-e?(\d{1,4}))?)?(?:-s?(\d{1,3}))?$/i))) { // S05, s10e12, s07e10-12, S1-S2
+      if (!p.sesong) Object.assign(p, { sesong: String(+m[1]), ep: m[2] ? String(+m[2]) : p.ep, epTil: m[3] ? String(+m[3]) : '', sesongTil: m[4] ? String(+m[4]) : '' });
+      start = true;
+    } else if ((m = w.match(/^e(?:p(?:isode)?)?(\d{1,4})$/i))) { // E11
+      p.ep ||= String(+m[1]);
+      start = true;
+    } else if (/^\d{1,2}$/.test(w) && /^\d{1,2}$/.test(t[i + 1] || '') && /^\d{2}$/.test(t[i + 2] || '') && podDato(w, t[i + 1], '20' + t[i + 2])) { // 09.07.24
+      p.dato ||= podDato(w, t[i + 1], '20' + t[i + 2]);
+      i += 2;
+      start = true;
+    } else merke = false;
+    if (!merke) {
+      if (!forbiNavnet) p.navnOrd.push(w);
+      else if (tittel === 1 && !/^[\d-]+$/.test(w)) p.tittelOrd.push(w);
+      continue;
+    }
+    forbiNavnet = true;
+    if (start && tittel === 0) tittel = 1;
+    else if (!start && p.tittelOrd.length) tittel = 2;
+  }
+  return p;
+}
+
+// Navnet kan ha flere deler: «Svarttrost - Maurstads Mareritt S1-S2», «Forfulgt - Svarttrost».
+function podFraNavn(navn) {
+  const s = String(navn).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\.(?:mp3|m4a|m4b|aac|opus|ogg|flac)\s*$/i, ' ')
+    .replace(/(\p{L})-(?=(?:19|20)\d{2}(?!\d))/gu, '$1 ').trim(); // «Truecrimepodden-2018»
+  const deler = s.split(/\s+[-–—]\s+/).map(podDel).filter((d) => d.navnOrd.length).slice(0, 3);
+  const medDato = deler.find((d) => d.dato) || {};
+  const medEp = deler.find((d) => d.sesong || d.ep) || {};
+  return {
+    deler, dato: medDato.dato || '', til: medDato.til || '', år: deler.map((d) => d.år).find(Boolean) || '',
+    sesong: medEp.sesong || '', sesongTil: medEp.sesongTil || '', ep: medEp.ep || '', epTil: medEp.epTil || '',
+    kilde: deler.map((d) => d.kilde).find(Boolean) || '', komplett: deler.some((d) => d.komplett),
+  };
+}
+
+// Apples sjangre er på engelsk
+const POD_SJANGER = {
+  Comedy: 'Komedie', 'Comedy Interviews': 'Komedie', Improv: 'Komedie', 'Stand-Up': 'Stand-up', 'Stand-Up Comedy': 'Stand-up', 'Comedy Fiction': 'Komedie',
+  News: 'Nyheter', 'Daily News': 'Nyheter', 'News Commentary': 'Nyhetskommentar', 'Business News': 'Næringsliv', 'Tech News': 'Teknologi',
+  'Sports News': 'Sport', 'Entertainment News': 'Underholdning', Politics: 'Politikk', Government: 'Politikk', 'True Crime': 'True crime',
+  'Society & Culture': 'Samfunn og kultur', Documentary: 'Dokumentar', 'Personal Journals': 'Dagbøker', Relationships: 'Relasjoner',
+  Philosophy: 'Filosofi', 'Places & Travel': 'Reise', History: 'Historie', Sports: 'Sport', Football: 'Fotball', Soccer: 'Fotball',
+  Running: 'Løping', Wilderness: 'Friluftsliv', Education: 'Utdanning', 'Self-Improvement': 'Selvutvikling', 'Language Learning': 'Språk',
+  'How To': 'Gjør det selv', Courses: 'Kurs', 'TV & Film': 'TV og film', 'After Shows': 'TV og film', 'Film Reviews': 'Filmanmeldelser',
+  'TV Reviews': 'TV-anmeldelser', 'Film History': 'Filmhistorie', 'Film Interviews': 'Intervjuer', Music: 'Musikk', 'Music Commentary': 'Musikk',
+  'Music History': 'Musikkhistorie', 'Music Interviews': 'Musikk', Arts: 'Kunst og kultur', Books: 'Bøker', Food: 'Mat', Design: 'Design',
+  'Fashion & Beauty': 'Mote og skjønnhet', 'Performing Arts': 'Scenekunst', 'Visual Arts': 'Kunst', Business: 'Næringsliv', Careers: 'Karriere',
+  Entrepreneurship: 'Gründere', Investing: 'Investering', Management: 'Ledelse', Marketing: 'Markedsføring', 'Health & Fitness': 'Helse',
+  'Mental Health': 'Psykisk helse', Fitness: 'Trening', Nutrition: 'Kosthold', Medicine: 'Medisin', Sexuality: 'Sex og samliv',
+  'Kids & Family': 'Barn og familie', Parenting: 'Foreldre', 'Stories for Kids': 'Barnefortellinger', 'Pets & Animals': 'Dyr',
+  Leisure: 'Fritid', Hobbies: 'Hobby', Games: 'Spill', 'Video Games': 'Dataspill', Automotive: 'Bil', 'Home & Garden': 'Hus og hage',
+  Science: 'Vitenskap', 'Natural Sciences': 'Naturvitenskap', 'Social Sciences': 'Samfunnsvitenskap', Nature: 'Natur', Technology: 'Teknologi',
+  'Religion & Spirituality': 'Religion', Christianity: 'Kristendom', Spirituality: 'Spiritualitet', Fiction: 'Fiksjon', Drama: 'Drama',
+  'Science Fiction': 'Science fiction', Interviews: 'Intervjuer',
+};
+
+// 3 = samme navn. 2 = navnet i releasen er starten på podkastens («Friminutt» = «Friminutt med
+// Herman og Mikkel»), eller podkastens navn og utgiver («Tett på med Tidens Krav» = «Tett på med TK»
+// fra Tidens Krav). 1 = podkastens navn er starten på releasen, og resten er tittelen på episoden
+// eller sesongen («Alt fortalt» + «Kvinnene og Marius»).
+function podPoeng(r, navnOrd) {
+  const navn = podBort(podOrd(navnOrd.join(' ')));
+  const samling = podBort(podOrd(r.collectionName));
+  if (!navn.length || !samling.length) return 0;
+  if (navn.join(' ') === samling.join(' ')) return 3;
+  if (erStart(navn, samling)) return 2;
+  const kjent = new Set([...samling, ...podOrd(r.artistName)]);
+  if (navn.length >= 3 && navn[0] === samling[0] && navn[1] === samling[1] && navn.every((w) => kjent.has(w))) return 2;
+  if (erStart(samling, navn) && samling.join('').length >= 5) return 1;
+  return 0;
+}
+
+function podData(r, s) {
+  const bilde = (str) => String(r.artworkUrl600 || r.artworkUrl100 || '').replace(/\/\d+x\d+bb\.(\w+)$/, `/${str}x${str}bb.$1`);
+  const sjangre = [];
+  for (const g of r.genres || []) {
+    const ny = POD_SJANGER[g] || g;
+    if (!/^podcasts?$/i.test(g) && !sjangre.includes(ny)) sjangre.push(ny);
+  }
+  return {
+    source: 'itunes', v: POD_V, id: r.collectionId, name: r.collectionName || '', artist: r.artistName || '', genres: sjangre.slice(0, 3),
+    cover: bilde(600), thumb: bilde(300), link: String(r.collectionViewUrl || '').replace(/\?uo=\d+$/, ''), tracks: r.trackCount || 0, s,
+  };
+}
+
+// Ett søk per del av navnet, husket for seg (mange releaser av samme podkast). Svarte Apple uten
+// ett eneste treff, søkes det igjen etter seks timer i stedet for tre dager (podkasten kan være ny
+// der). På torrentsiden (nytt) søkes det på nytt når podkasten ikke ble funnet for over ti minutter siden.
+async function podSøk(navnOrd, nytt = false) {
+  const nøkkel = 'pc:' + podOrd(navnOrd.join(' ')).join(' ');
+  const lagret = (await api.storage.local.get(nøkkel))[nøkkel];
+  const levetid = !lagret?.miss ? KEEP_DAYS * 864e5 : nytt ? 10 * 60e3 : lagret.tom ? 6 * 36e5 : MISS_DAYS * 864e5;
+  if (lagret && Date.now() - lagret.t < levetid && (lagret.miss || lagret.data?.v === POD_V)) return lagret.miss ? null : lagret.data;
+  const svar = await itunes('/search', { term: navnOrd.join(' '), media: 'podcast', country: 'NO', limit: 10 });
+  let best = null;
+  for (const r of svar.results || []) {
+    const s = podPoeng(r, navnOrd);
+    if (s > (best?.s || 0)) best = { r, s };
+  }
+  const data = best ? podData(best.r, best.s) : null;
+  const tom = !(svar.results || []).length;
+  await api.storage.local.set({ [nøkkel]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true, ...(tom && { tom: true }) } });
+  return data;
+}
+
+const podTekst = (s) => String(s || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*<p[^>]*>/gi, '\n\n').replace(/<[^>]+>/g, ' ')
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
+  .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+// Episodebeskrivelsen uten reklame for verten og lenker alene på en linje, og høyst tre avsnitt
+// og rundt 700 tegn (kuttet etter en hel setning)
+function podKort(s) {
+  const linjer = podTekst(s).split('\n').filter((l) => !/acast\.com\/privacy|hosted on acast|podtrac|personvernerklæring|privacy policy/i.test(l) && !/^\s*(?:https?:\/\/|www\.)\S+\s*$/i.test(l));
+  const tekst = linjer.join('\n').replace(/\n{3,}/g, '\n\n').trim().split(/\n{2,}/).slice(0, 3).join('\n\n');
+  if (tekst.length <= 700) return tekst;
+  const kutt = tekst.slice(0, 700);
+  const slutt = Math.max(kutt.lastIndexOf('. '), kutt.lastIndexOf('! '), kutt.lastIndexOf('? '), kutt.lastIndexOf('.\n'));
+  return slutt > 300 ? kutt.slice(0, slutt + 1) : kutt.replace(/\s+\S*$/, '') + ' …';
+}
+
+// Episoden blant de siste: samme dato som i releasen (Apple oppgir tiden i UTC, så en dag før
+// eller etter godtas) og flest felles ord i tittelen. Med dato kreves samme dag eller nesten
+// samme tittel, uten dato samme tittel.
+async function itunesEpisode(data, dato, tittel) {
+  const tOrd = podOrd(tittel);
+  if (!dato && !tOrd.length) return null;
+  const nøkkel = `pe:${data.id}|${dato}|${tOrd.join(' ')}`;
+  const lagret = (await api.storage.local.get(nøkkel))[nøkkel];
+  if (lagret && Date.now() - lagret.t < (lagret.miss ? MISS_DAYS : KEEP_DAYS) * 864e5) return lagret.miss ? null : lagret.data;
+  const nylig = dato && Date.now() - Date.parse(dato) < 60 * 864e5;
+  const svar = await itunes('/lookup', { id: data.id, media: 'podcast', entity: 'podcastEpisode', country: 'NO', limit: nylig ? 60 : 200 });
+  let best = null;
+  for (const r of svar.results || []) {
+    if (r.wrapperType !== 'podcastEpisode' && r.kind !== 'podcast-episode') continue;
+    const d = String(r.releaseDate || '').slice(0, 10);
+    const dager = dato && /^\d{4}-\d{2}-\d{2}$/.test(d) ? Math.abs(Date.parse(d) - Date.parse(dato)) / 864e5 : null;
+    const rOrd = new Set(podOrd(r.trackName));
+    const felles = tOrd.length ? tOrd.filter((w) => rOrd.has(w)).length / tOrd.length : 0;
+    if (dato ? (dager === null || dager > 1) && felles < 0.8 : felles < 0.6) continue;
+    const s = felles * 2 + (dager !== null && dager <= 1 ? 2 - dager : 0);
+    if (s > (best?.s || 0)) best = { r, s };
+  }
+  const ep = best ? {
+    title: best.r.trackName || '', date: best.r.releaseDate || '', minutes: Math.round((best.r.trackTimeMillis || 0) / 60000),
+    description: podKort(best.r.description || best.r.shortDescription), link: String(best.r.trackViewUrl || '').replace(/[?&]uo=\d+$/, ''),
+  } : null;
+  await api.storage.local.set({ [nøkkel]: ep ? { t: Date.now(), data: ep } : { t: Date.now(), miss: true } });
+  return ep;
+}
+
+async function finnPodcast(msg) {
+  const p = podFraNavn(String(msg.navn || '').slice(0, 300));
+  const tolket = { navn: '', undertittel: '', dato: p.dato, til: p.til, år: p.år, sesong: p.sesong, sesongTil: p.sesongTil, ep: p.ep, epTil: p.epTil, kilde: p.kilde, komplett: p.komplett };
+  if (!p.deler.length) return { source: 'none', tolket };
+  // Hver del søkes for seg. Gir flere deler treff («Forfulgt - Svarttrost»), vinner det beste
+  // navnet, og så podkasten med flest episoder.
+  let treff = null;
+  let feil = false; // Apple svarte ikke (nettverk, eller for mange søk): ingenting huskes, prøv igjen senere
+  const tilgang = await harItunes();
+  for (const [k, d] of tilgang ? p.deler.entries() : []) {
+    if (/^\d+$/.test(d.navnOrd[0])) continue; // «183 episoder»
+    let data = null;
+    try { data = await podSøk(d.navnOrd, !!msg.detaljer); } catch { feil = true; continue; }
+    if (data && (!treff || data.s > treff.data.s || (data.s === treff.data.s && data.tracks > treff.data.tracks))) treff = { data, k };
+  }
+  const k = treff ? treff.k : 0;
+  const hoved = p.deler[k];
+  const under = [];
+  if (treff?.data.s === 1) {
+    // Resten av navnet etter podkastens («Alt fortalt» + «Kvinnene og Marius»)
+    const mål = podBort(podOrd(treff.data.name)).join(' ');
+    for (let n = 1; n < hoved.navnOrd.length; n++) {
+      if (podBort(podOrd(hoved.navnOrd.slice(0, n).join(' '))).join(' ') === mål) { under.push(hoved.navnOrd.slice(n).join(' ')); break; }
+    }
+  }
+  // De andre delene, men ikke utgiveren («Svart Sirkel - Bergens Tidende podcast»)
+  const utgiver = new Set(treff ? podOrd(treff.data.artist) : []);
+  for (const [i, d] of p.deler.entries()) {
+    const o = podBort(podOrd(d.navnOrd.join(' ')));
+    if (i !== k && o.length && !o.every((w) => utgiver.has(w))) under.push(d.navnOrd.join(' '));
+  }
+  for (const d of p.deler) if (d.tittelOrd.length) under.push(d.tittelOrd.join(' '));
+  tolket.navn = hoved.navnOrd.join(' ');
+  tolket.undertittel = under.join(' – ');
+  if (!treff) return { source: 'none', tolket, ...(feil && { feil: true }), ...(!tilgang && { manglerTilgang: true }) };
+  // Episoden bare når releasen er én episode (dato eller episodenummer), ikke en hel sesong eller
+  // flere dager samlet
+  let episode = null;
+  const tittel = p.deler.map((d) => d.tittelOrd.join(' ')).find(Boolean) || '';
+  if (msg.detaljer && !p.til && (p.dato || (p.ep && tittel))) {
+    try { episode = await itunesEpisode(treff.data, p.dato, tittel); } catch { episode = null; }
+  }
+  return { ...treff.data, tolket, episode, detaljer: !!msg.detaljer };
 }
 
 // ---------------------------------------------------------------------------
@@ -993,7 +1349,7 @@ async function finnSpill(msg) {
 // plakater og språk på nytt ved hver sidevisning. Én gang i døgnet ryddes utgåtte oppslag bort,
 // og er lagringen fortsatt stor, tas de eldste oppslagene først. Språk (m:), IMDb-, TMDB- og
 // Steam-id-er lært fra sidene (i:, k:, g:) og innstillingene røres ikke.
-const OPPSLAG = /^(f|s|t|e|mu|lb|sp|sa|st):/;
+const OPPSLAG = /^(f|s|t|e|mu|lb|sp|sa|st|pc|pe):/;
 const BUFFER_MAKS = 6e6; // tegn, omtrent byte
 const BUFFER_MÅL = 4e6;
 
@@ -1049,6 +1405,10 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
     finnLydbok(msg).then(reply, (e) => reply({ error: String(e) }));
     return true;
   }
+  if (msg?.type === 'podcast' && msg.navn) {
+    finnPodcast(msg).then(reply, (e) => reply({ error: String(e) }));
+    return true;
+  }
   if (msg?.type === 'musikk' && msg.navn) {
     finnMusikk(msg).then(reply, (e) => reply({ error: String(e) }));
     return true;
@@ -1072,7 +1432,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
   }
   if (msg?.type === 'tom-buffer') {
     api.storage.local.get(null).then(async (all) => {
-      const keys = Object.keys(all).filter((k) => /^(f|s|t|e|mu|lb|sp|sa|st|a0):/.test(k) || k === 'karusell');
+      const keys = Object.keys(all).filter((k) => /^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|a0):/.test(k) || k === 'karusell');
       if (keys.length) await api.storage.local.remove(keys);
       reply({ removed: keys.length });
     });
