@@ -8,7 +8,7 @@
 //    En TMDB-lenke i beskrivelsen brukes først, så IMDb-id, så tittelen.
 // 3) For musikk: cover, type, spor, spilletid, plateselskap, sjangre og
 //    sporliste fra Deezer eller MusicBrainz (ingen nøkkel).
-// 4) For lydbøker: omslag, forfatter, oppleser, forlag, sjangre og omtale
+// 4) For lydbøker og e-bøker: omslag, forfatter, oppleser (lydbøker), forlag, sjangre og omtale
 //    fra Nasjonalbiblioteket (ingen nøkkel).
 
 (() => {
@@ -308,7 +308,7 @@
 
   // ---------- 4) Lydbøker ----------
   // Som fyllMusikk: kalles først med søketreffet (ferdig = false), så med detaljene.
-  function fyllBok(hero, b, navn, ferdig = true) {
+  function fyllBok(hero, b, navn, ferdig = true, ebok = false) {
     hero.classList.toggle('nbx-loading', !ferdig);
     const t = b.tolket || {};
     const funnet = b.source === 'nb';
@@ -338,8 +338,8 @@
       poster.classList.add('nbx-noimg');
     }
 
-    const linje = ['<b>Lydbok</b>'];
-    if (funnet && b.narrator) linje.push(`Lest av ${esc(b.narrator)}`);
+    const linje = [ebok ? '<b>E-bok</b>' : '<b>Lydbok</b>'];
+    if (funnet && b.narrator && !ebok) linje.push(`Lest av ${esc(b.narrator)}`);
     if (funnet && b.publisher) linje.push(`<span title="Forlag">${esc(b.publisher)}</span>`);
     settHtml(hero.querySelector('.nbx-hero-status'), linje.map((x) => `<span>${x}</span>`).join(''));
 
@@ -549,6 +549,7 @@
       const inf = info(details);
       const erMusikk = /^musikk$/i.test(inf['kategori'] || '');
       const erLydbok = /^lydb/i.test(inf['kategori'] || '');
+      const erEbok = /^tidsskrift$/i.test(inf['kategori'] || '') && /^e-?b(ø|o)ker$/i.test(inf['medium'] || ''); // e-bøker ligger under Tidsskrift
       const erSpill = /^spill$/i.test(inf['kategori'] || '');
       const erPodkast = /^podcasts?$/i.test(inf['kategori'] || '');
       const dl = details.querySelector('a[href*="download.php"]');
@@ -564,12 +565,12 @@
       ].filter(Boolean).join('');
 
       const hero = document.createElement('section');
-      hero.className = 'nbx-hero nbx-loading' + (erMusikk ? ' nbx-musikk' : erLydbok ? ' nbx-bok' : erSpill ? ' nbx-spill' : erPodkast ? ' nbx-podkast' : '');
+      hero.className = 'nbx-hero nbx-loading' + (erMusikk ? ' nbx-musikk' : erLydbok || erEbok ? ' nbx-bok' : erSpill ? ' nbx-spill' : erPodkast ? ' nbx-podkast' : '');
       settHtml(hero, `
         <div class="nbx-hero-bg"></div>
         <div class="nbx-hero-poster"><span>${esc(inf['kategori'] || '')}</span></div>
         <div class="nbx-hero-main">
-          <div class="nbx-hero-title">${erMusikk || erLydbok || erSpill || erPodkast ? '' : `${esc(rel.title)}${rel.year ? ` <span class="nbx-hero-year">(${esc(rel.year)})</span>` : ''}`}</div>
+          <div class="nbx-hero-title">${erMusikk || erLydbok || erEbok || erSpill || erPodkast ? '' : `${esc(rel.title)}${rel.year ? ` <span class="nbx-hero-year">(${esc(rel.year)})</span>` : ''}`}</div>
           <div class="nbx-hero-status"></div>
           <div class="nbx-hero-badges"></div>
           <p class="nbx-hero-plot"></p>
@@ -610,15 +611,15 @@
         fyllSpill(hero, s && !s.error ? s : { source: 'none' }, name);
         return;
       }
-      if (erLydbok) {
-        // Først søket (omslag, tittel og forfatter), så omtale, sjangre og oppleser
+      if (erLydbok || erEbok) {
+        // Først søket (omslag, tittel og forfatter), så omtale, sjangre og oppleser (ikke for e-bøker)
         const spør = (detaljer) => api.runtime.sendMessage({ type: 'lydbok', navn: name, detaljer }).then((b) => (b && !b.error ? b : null), () => null);
         let b = await spør(false);
         if (b && b.source === 'nb' && !b.detaljer) {
-          fyllBok(hero, b, name, false);
+          fyllBok(hero, b, name, false, erEbok);
           b = (await spør(true)) || b;
         }
-        fyllBok(hero, b || { source: 'none' }, name);
+        fyllBok(hero, b || { source: 'none' }, name, true, erEbok);
         return;
       }
       if (erPodkast) {
