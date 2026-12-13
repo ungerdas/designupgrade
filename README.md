@@ -13,7 +13,7 @@ Fra og med versjon 3.11.0 oppdaterer Firefox utvidelsen av seg selv når det kom
 
 ## Personvern
 
-Tittel, år, IMDb-id og TMDB-id sendes til The Movie Database for å finne riktig plakat og handling, og for å gjøre en TMDB-id om til IMDb-id når du søker. For musikk sendes artist og albumtittel til Deezer, og til MusicBrainz når Deezer ikke har albumet. For lydbøker sendes forfatter og tittel til Nasjonalbiblioteket, og for spill sendes tittelen fra releasenavnet (eller Steam-id-en fra en Steam-lenke i beskrivelsen) til Steam-butikken. For podkaster sendes podkastens navn fra releasenavnet til Apples podkastsøk (iTunes), og på torrentsiden også Apples id for podkasten, for å finne episoden. Finnes ikke podkasten hos Apple, slås navnet opp hos PodMe, og på torrentsiden hentes podkastens side der for å finne episoden. Ingenting sendes til utvikleren, og det er ingen sporing.
+Tittel, år, IMDb-id og TMDB-id sendes til The Movie Database for å finne riktig plakat og handling, og for å gjøre en TMDB-id om til IMDb-id når du søker. For musikk sendes artist og albumtittel til Deezer, og til MusicBrainz når Deezer ikke har albumet. For lydbøker sendes forfatter og tittel til Nasjonalbiblioteket, og for spill sendes tittelen fra releasenavnet (eller Steam-id-en fra en Steam-lenke i beskrivelsen) til Steam-butikken. For podkaster sendes podkastens navn fra releasenavnet til Apples podkastsøk (iTunes), og på torrentsiden også Apples id for podkasten, for å finne episoden og podkastens beskrivelse. Finnes ikke podkasten hos Apple, slås navnet opp hos PodMe, og på torrentsiden hentes podkastens side der for å finne episoden. Ingenting sendes til utvikleren, og det er ingen sporing.
 
 ---
 
