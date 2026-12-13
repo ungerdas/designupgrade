@@ -352,6 +352,75 @@
     else if (plot && ferdig) plot.remove();
   }
 
+  // ---------- Podkaster ----------
+  // Omslag, utgiver og sjangre fra Apple Podcasts, og episoden (tittel, dato, lengde og beskrivelse)
+  // når releasen er én episode. Sesong, episode, dato og kilde fra releasenavnet.
+  const datoFmt = (d, valg) => new Date(d).toLocaleDateString('nb-NO', { timeZone: 'Europe/Oslo', ...valg });
+  const HEL_DATO = { day: 'numeric', month: 'long', year: 'numeric' };
+  function podDatoTekst(fra, til) {
+    const a = fra + 'T12:00:00Z';
+    if (!til) return datoFmt(a, HEL_DATO);
+    const b = datoFmt(til + 'T12:00:00Z', HEL_DATO);
+    if (fra.slice(0, 7) === til.slice(0, 7)) return `${+fra.slice(8, 10)}.–${b}`; // 7.–9. desember 2026
+    return `${datoFmt(a, fra.slice(0, 4) === til.slice(0, 4) ? { day: 'numeric', month: 'long' } : HEL_DATO)} – ${b}`;
+  }
+  function podDelTekst(t) {
+    const s = t.sesong ? `Sesong ${t.sesong}${t.sesongTil ? `–${t.sesongTil}` : ''}` : '';
+    const e = t.ep ? `${s ? 'episode' : 'Episode'} ${t.ep}${t.epTil ? `–${t.epTil}` : ''}` : '';
+    return [s, e].filter(Boolean).join(', ');
+  }
+  function fyllPodkast(hero, p, navn, ferdig = true) {
+    hero.classList.toggle('nbx-loading', !ferdig);
+    const t = p.tolket || {};
+    const funnet = p.source === 'itunes';
+    const e = funnet ? p.episode : null;
+    const tittel = (funnet ? p.name : t.navn) || navn;
+    let under = (e && e.title) || t.undertittel || '';
+    if (under) under = under[0].toUpperCase() + under.slice(1);
+    settHtml(hero.querySelector('.nbx-hero-title'),
+      `${funnet && p.artist ? `<span class="nbx-hero-artist">${esc(p.artist)}</span>` : ''}${esc(tittel)}${under ? `<span class="nbx-hero-undertittel">: ${esc(under)}</span>` : ''}`);
+
+    const poster = hero.querySelector('.nbx-hero-poster');
+    if (funnet && p.cover && poster.dataset.cover !== p.cover) {
+      poster.dataset.cover = p.cover;
+      const img = new Image();
+      img.alt = '';
+      img.decoding = 'async';
+      img.onload = () => {
+        poster.replaceChildren(img);
+        poster.classList.add('nbx-has-img');
+        const bg = hero.querySelector('.nbx-hero-bg');
+        bg.style.backgroundImage = `url("${img.src.replace(/["\\]/g, '')}")`;
+        bg.classList.add('nbx-blur');
+      };
+      img.onerror = () => poster.classList.add('nbx-noimg');
+      img.src = p.cover;
+    } else if (!funnet || !p.cover) {
+      poster.classList.add('nbx-noimg');
+    }
+
+    const linje = ['<b>Podkast</b>'];
+    const del = podDelTekst(t);
+    if (del) linje.push(esc(del));
+    const dato = e?.date ? datoFmt(e.date, HEL_DATO) : t.dato ? podDatoTekst(t.dato, t.til) : t.år;
+    if (dato) linje.push(esc(dato));
+    if (e?.minutes) linje.push(esc(runtime(e.minutes)));
+    if (t.komplett) linje.push('Komplett');
+    if (t.kilde) linje.push(`<span title="Kilde">${esc(t.kilde)}</span>`);
+    settHtml(hero.querySelector('.nbx-hero-status'), linje.map((x) => `<span>${x}</span>`).join(''));
+
+    const badges = (funnet ? p.genres || [] : []).map((g) => `<span class="nbx-b nbx-b-genre">${esc(g)}</span>`);
+    const lenke = (e && e.link) || (funnet && p.link);
+    if (lenke) badges.push(idBadge('apple', 'Apple Podcasts', e && e.link ? 'Episoden' : 'Podkasten', lenke));
+    settHtml(hero.querySelector('.nbx-hero-badges'), badges.join(''));
+
+    const plot = hero.querySelector('.nbx-hero-plot');
+    if (plot && e?.description) plot.textContent = e.description;
+    else if (plot && ferdig && !funnet && p.manglerTilgang) settHtml(plot, '<span class="nbx-hint">Klikk på Designupgrade-ikonet og «Gi tilgang» for å få omslag og info fra Apple Podcasts.</span>');
+    else if (plot && ferdig && !funnet && p.feil) settHtml(plot, '<span class="nbx-hint">Fikk ikke svar fra Apple Podcasts akkurat nå. Last siden på nytt om litt.</span>');
+    else if (plot && ferdig) plot.remove();
+  }
+
   // ---------- 5) Spill ----------
   // Cover, omtale, stikkord, utvikler og utgivelsesdato fra Steam. Plattformen fra releasenavnet.
   const PLATTFORM = { PS1: 'PlayStation', PS2: 'PlayStation 2', PS3: 'PlayStation 3', PS4: 'PlayStation 4', PS5: 'PlayStation 5', Switch: 'Nintendo Switch' };
@@ -477,6 +546,7 @@
       const erMusikk = /^musikk$/i.test(inf['kategori'] || '');
       const erLydbok = /^lydb/i.test(inf['kategori'] || '');
       const erSpill = /^spill$/i.test(inf['kategori'] || '');
+      const erPodkast = /^podcasts?$/i.test(inf['kategori'] || '');
       const dl = details.querySelector('a[href*="download.php"]');
       const peers = txt([...details.querySelectorAll('li.title')].find((li) => /seedere?/i.test(txt(li))));
       const seed = (peers.match(/(\d+)\s*seedere?/i) || [])[1];
@@ -490,12 +560,12 @@
       ].filter(Boolean).join('');
 
       const hero = document.createElement('section');
-      hero.className = 'nbx-hero nbx-loading' + (erMusikk ? ' nbx-musikk' : erLydbok ? ' nbx-bok' : erSpill ? ' nbx-spill' : '');
+      hero.className = 'nbx-hero nbx-loading' + (erMusikk ? ' nbx-musikk' : erLydbok ? ' nbx-bok' : erSpill ? ' nbx-spill' : erPodkast ? ' nbx-podkast' : '');
       settHtml(hero, `
         <div class="nbx-hero-bg"></div>
         <div class="nbx-hero-poster"><span>${esc(inf['kategori'] || '')}</span></div>
         <div class="nbx-hero-main">
-          <div class="nbx-hero-title">${erMusikk || erLydbok || erSpill ? '' : `${esc(rel.title)}${rel.year ? ` <span class="nbx-hero-year">(${esc(rel.year)})</span>` : ''}`}</div>
+          <div class="nbx-hero-title">${erMusikk || erLydbok || erSpill || erPodkast ? '' : `${esc(rel.title)}${rel.year ? ` <span class="nbx-hero-year">(${esc(rel.year)})</span>` : ''}`}</div>
           <div class="nbx-hero-status"></div>
           <div class="nbx-hero-badges"></div>
           <p class="nbx-hero-plot"></p>
@@ -545,6 +615,16 @@
           b = (await spør(true)) || b;
         }
         fyllBok(hero, b || { source: 'none' }, name);
+        return;
+      }
+      if (erPodkast) {
+        // Først podkasten (omslag, navn og utgiver), så episoden (tittel, dato, lengde og beskrivelse).
+        // Det andre spørsmålet søker også på nytt hvis podkasten ikke ble funnet sist.
+        const spør = (detaljer) => api.runtime.sendMessage({ type: 'podcast', navn: name, detaljer }).then((p) => (p && !p.error ? p : null), () => null);
+        let p = await spør(false);
+        if (p && p.source === 'itunes') fyllPodkast(hero, p, name, false);
+        p = (await spør(true)) || p;
+        fyllPodkast(hero, p || { source: 'none' }, name);
         return;
       }
 

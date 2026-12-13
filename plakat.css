@@ -199,9 +199,9 @@ html.nbx-on .nbx-hero-wrap > h2 { display: none; }
 }
 .nbx-hero.nbx-loading p.nbx-hero-plot:empty { height: 54px; width: 80%; }
 
-/* ---------- Musikk: kvadratisk cover, artisten over tittelen og sporliste ---------- */
-.nbx-hero.nbx-musikk .nbx-hero-poster { width: 220px; aspect-ratio: 1; }
-.nbx-hero.nbx-musikk { min-height: 250px; }
+/* ---------- Musikk og podkaster: kvadratisk cover, artisten (utgiveren) over tittelen og sporliste ---------- */
+.nbx-hero:is(.nbx-musikk, .nbx-podkast) .nbx-hero-poster { width: 220px; aspect-ratio: 1; }
+.nbx-hero:is(.nbx-musikk, .nbx-podkast) { min-height: 250px; }
 .nbx-hero-artist {
   display: block;
   margin-bottom: 4px;
@@ -220,6 +220,9 @@ html.nbx-on .nbx-hero-wrap > h2 { display: none; }
 /* Lydbøker: undertittelen etter tittelen, Nasjonalbiblioteket-merke */
 .nbx-hero-undertittel { font-weight: 400; font-size: 18px; color: #dbe5ef; }
 .nbx-hero .nbx-id-nb i { background: #111; color: #fff; }
+/* Podkaster: Apple Podcasts-merke, og avsnittene i episodens beskrivelse */
+.nbx-hero .nbx-id-apple i { background: linear-gradient(#f452ff, #832bc1); color: #fff; }
+.nbx-hero.nbx-podkast p.nbx-hero-plot { white-space: pre-line; }
 /* Spill: Steam-merke, og det brede bildet når Steam ikke har stående cover */
 .nbx-hero .nbx-id-steam i { background: #1b2838; color: #66c0f4; }
 .nbx-hero.nbx-spill .nbx-hero-poster.nbx-bred { width: 280px; aspect-ratio: 460 / 215; }
