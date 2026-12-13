@@ -857,7 +857,7 @@ const ITUNES = 'https://itunes.apple.com';
 async function harItunes() {
   try { return await api.permissions.contains({ origins: [ITUNES + '/*'] }); } catch { return true; }
 }
-const POD_V = 1;
+const POD_V = 2; // økes når oppslagene endres: gamle treff og «ikke funnet» hentes da på nytt
 // Apple tillater omtrent 20 kall i minuttet: høyst 18 i løpet av ett minutt, med litt luft
 // mellom hvert. Svarer Apple 403 eller 429, venter vi et minutt.
 const itunesKø = kø(250);
@@ -1025,7 +1025,7 @@ async function podSøk(navnOrd, nytt = false) {
   const nøkkel = 'pc:' + podOrd(navnOrd.join(' ')).join(' ');
   const lagret = (await api.storage.local.get(nøkkel))[nøkkel];
   const levetid = !lagret?.miss ? KEEP_DAYS * 864e5 : nytt ? 10 * 60e3 : lagret.tom ? 6 * 36e5 : MISS_DAYS * 864e5;
-  if (lagret && Date.now() - lagret.t < levetid && (lagret.miss || lagret.data?.v === POD_V)) return lagret.miss ? null : lagret.data;
+  if (lagret && Date.now() - lagret.t < levetid && (lagret.miss ? lagret.v === POD_V : lagret.data?.v === POD_V)) return lagret.miss ? null : lagret.data;
   const svar = await itunes('/search', { term: navnOrd.join(' '), media: 'podcast', country: 'NO', limit: 10 });
   let best = null;
   for (const r of svar.results || []) {
@@ -1034,7 +1034,7 @@ async function podSøk(navnOrd, nytt = false) {
   }
   const data = best ? podData(best.r, best.s) : null;
   const tom = !(svar.results || []).length;
-  await api.storage.local.set({ [nøkkel]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true, ...(tom && { tom: true }) } });
+  await api.storage.local.set({ [nøkkel]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true, v: POD_V, ...(tom && { tom: true }) } });
   return data;
 }
 
@@ -1055,7 +1055,8 @@ function podKort(s) {
 // Episoden blant de siste: samme dato som i releasen (Apple oppgir tiden i UTC, så en dag før
 // eller etter godtas) og flest felles ord i tittelen. Med dato kreves samme dag eller nesten
 // samme tittel, uten dato samme tittel.
-function velgEpisode(episoder, dato, tOrd) {
+function velgEpisode(episoder, dato, tOrd, nr) {
+  if (!dato && !tOrd.length) return nrEpisode(episoder, nr);
   let best = null;
   for (const e of episoder) {
     const d = String(e.date || '').slice(0, 10);
@@ -1069,20 +1070,38 @@ function velgEpisode(episoder, dato, tOrd) {
   return best ? { ...best.e, description: podKort(best.e.description) } : null;
 }
 
+// Bare episodenummer i releasen («s10e09»): episoden med samme nummer i tittelen («109. …» eller
+// «9. …»), publisert fra ti dager før til to dager etter at torrenten ble lastet opp. Ellers ingen.
+function nrEpisode(episoder, nr) {
+  const opp = Date.parse(nr?.lagtTil || '');
+  if (!nr?.ep || !Number.isFinite(opp)) return null;
+  let best = null;
+  for (const e of episoder) {
+    const m = String(e.title || '').match(/^\s*(?:#|episode\s*|ep\.?\s*)?(\d{1,4})\s*[.:)\-–]/i);
+    const n = m ? +m[1] : NaN;
+    if (n !== +nr.ep && !(n >= 100 && n % 100 === +nr.ep)) continue;
+    const dager = (opp - Date.parse(String(e.date || '').slice(0, 10))) / 864e5;
+    if (!(dager >= -2 && dager <= 10)) continue;
+    if (!best || Math.abs(dager) < best.d) best = { e, d: Math.abs(dager) };
+  }
+  return best ? { ...best.e, description: podKort(best.e.description) } : null;
+}
+
 // Husket episode (eller at den ikke fantes) for nøkkelen, ellers hent(): episodene som
 // [{ title, date, minutes, description, link }]
-async function podEpisode(nøkkel, dato, tittel, hent) {
+async function podEpisode(nøkkel, dato, tittel, hent, nr) {
   const tOrd = podOrd(tittel);
-  if (!dato && !tOrd.length) return null;
-  nøkkel += `|${dato}|${tOrd.join(' ')}`;
+  const medNr = !dato && !tOrd.length && nr?.ep && nr.lagtTil;
+  if (!dato && !tOrd.length && !medNr) return null;
+  nøkkel += `|${dato}|${tOrd.join(' ')}${medNr ? `|e${nr.ep}@${nr.lagtTil}` : ''}`;
   const lagret = (await api.storage.local.get(nøkkel))[nøkkel];
   if (lagret && Date.now() - lagret.t < (lagret.miss ? MISS_DAYS : KEEP_DAYS) * 864e5) return lagret.miss ? null : lagret.data;
-  const ep = velgEpisode(await hent(), dato, tOrd);
+  const ep = velgEpisode(await hent(), dato, tOrd, nr);
   await api.storage.local.set({ [nøkkel]: ep ? { t: Date.now(), data: ep } : { t: Date.now(), miss: true } });
   return ep;
 }
 
-function itunesEpisode(data, dato, tittel) {
+function itunesEpisode(data, dato, tittel, nr) {
   return podEpisode('pe:' + data.id, dato, tittel, async () => {
     const nylig = dato && Date.now() - Date.parse(dato) < 60 * 864e5;
     const svar = await itunes('/lookup', { id: data.id, media: 'podcast', entity: 'podcastEpisode', country: 'NO', limit: nylig ? 60 : 200 });
@@ -1090,7 +1109,45 @@ function itunesEpisode(data, dato, tittel) {
       title: r.trackName || '', date: r.releaseDate || '', minutes: Math.round((r.trackTimeMillis || 0) / 60000),
       description: r.description || r.shortDescription || '', link: String(r.trackViewUrl || '').replace(/[?&]uo=\d+$/, ''),
     }));
-  });
+  }, nr);
+}
+
+// Podkastens beskrivelse fra siden hos Apple Podcasts: schema.org-dataene står øverst i siden, så
+// bare begynnelsen leses (siden er over et halvt megabyte).
+const APPLE_PODCASTS = 'https://podcasts.apple.com';
+const appleSideKø = kø(500);
+async function harApplePodcasts() {
+  try { return await api.permissions.contains({ origins: [APPLE_PODCASTS + '/*'] }); } catch { return true; }
+}
+async function itunesBeskrivelse(data) {
+  if (!String(data.link || '').startsWith(APPLE_PODCASTS + '/')) return '';
+  const nøkkel = 'pd:' + data.id;
+  const lagret = (await api.storage.local.get(nøkkel))[nøkkel];
+  if (lagret && Date.now() - lagret.t < (lagret.miss ? MISS_DAYS : KEEP_DAYS) * 864e5) return lagret.miss ? '' : lagret.data;
+  const res = await appleSideKø(() => fetch(data.link));
+  if (!res.ok || !res.body) throw new Error('Apple ' + res.status);
+  const leser = res.body.getReader();
+  const dekoder = new TextDecoder();
+  let tekst = '';
+  let beskrivelse = '';
+  try {
+    for (let ferdig = false; !ferdig && tekst.length < 400000;) {
+      const { done, value } = await leser.read();
+      if (done) break;
+      tekst += dekoder.decode(value, { stream: true });
+      for (const m of tekst.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+        try {
+          const d = JSON.parse(m[1]);
+          if (/Series$/.test(d?.['@type'] || '') && d.description) { beskrivelse = podKort(d.description); ferdig = true; }
+        } catch { /* annen JSON-LD */ }
+      }
+      if (/<\/head>/i.test(tekst)) break; // dataene står i head
+    }
+  } finally {
+    leser.cancel().catch(() => {});
+  }
+  await api.storage.local.set({ [nøkkel]: beskrivelse ? { t: Date.now(), data: beskrivelse } : { t: Date.now(), miss: true } });
+  return beskrivelse;
 }
 
 // ---------- PodMe ----------
@@ -1119,15 +1176,41 @@ function podmeData(d, s) {
   };
 }
 
+// PodMe sin oversikt over podkastene (sitemap), så navnet i releasen finner adressen også når den
+// skiller seg litt fra navnet: «Tore.og.Haralds.podcast» = tore-og-haralds-podkast, «rss-» foran
+// og «-2» bak. Hentes på nytt hver dag.
+async function podmeKatalog() {
+  const lagret = (await api.storage.local.get('pmk')).pmk;
+  if (lagret && Date.now() - lagret.t < 864e5 && Array.isArray(lagret.data)) return lagret.data;
+  const hent = async (url) => {
+    const res = await podmeKø(() => fetch(url));
+    if (!res.ok) throw new Error('PodMe ' + res.status);
+    return res.text();
+  };
+  const kart = [...(await hent(`${PODME}/no/sitemap.xml`)).matchAll(/<loc>(https:\/\/podme\.com\/no\/sitemap-podcasts-\d+\.xml)<\/loc>/g)].map((m) => m[1]).slice(0, 5);
+  const slugger = [];
+  for (const url of kart) {
+    for (const m of (await hent(url)).matchAll(/<loc>https:\/\/podme\.com\/no\/podkast\/([a-z0-9-]+)\/?<\/loc>/g)) slugger.push(m[1]);
+  }
+  await api.storage.local.set({ pmk: { t: Date.now(), data: slugger } });
+  return slugger;
+}
+const podmeNøkkel = (slug) => podBort(podOrd(slug.replace(/^rss-/, '').replace(/-\d+$/, '').replace(/-/g, ' '))).join(' ');
+
 async function podmeSøk(navnOrd, nytt = false) {
   const slug = podmeSlug(navnOrd.join(' '));
   if (!slug) return null;
   const nøkkel = 'pm:' + slug;
   const lagret = (await api.storage.local.get(nøkkel))[nøkkel];
   const levetid = !lagret?.miss ? KEEP_DAYS * 864e5 : nytt ? 10 * 60e3 : MISS_DAYS * 864e5;
-  if (lagret && Date.now() - lagret.t < levetid && (lagret.miss || lagret.data?.v === POD_V)) return lagret.miss ? null : lagret.data;
+  if (lagret && Date.now() - lagret.t < levetid && (lagret.miss ? lagret.v === POD_V : lagret.data?.v === POD_V)) return lagret.miss ? null : lagret.data;
   let data = null;
-  for (const s of new Set([slug, slug.replace(/aa/g, 'a')])) { // «Paa» = «på»
+  const kandidater = [slug, slug.replace(/aa/g, 'a')]; // «Paa» = «på»
+  try {
+    const mål = podBort(podOrd(navnOrd.join(' '))).join(' ');
+    kandidater.unshift(...(await podmeKatalog()).filter((s) => podmeNøkkel(s) === mål).sort((a, b) => a.length - b.length));
+  } catch { /* oversikten er bare til hjelp */ }
+  for (const s of new Set(kandidater)) {
     const res = await podmeKø(() => fetch(`${PODME_API}/podcast/slug/${encodeURIComponent(s)}`, { headers: { Accept: 'application/json' } }));
     if (res.status === 404) continue;
     if (!res.ok) throw new Error('PodMe ' + res.status);
@@ -1136,7 +1219,7 @@ async function podmeSøk(navnOrd, nytt = false) {
     const poeng = d?.title ? podPoeng({ collectionName: d.title, artistName: d.authorFullName }, navnOrd) : 0;
     if (poeng >= 2) { data = podmeData(d, poeng); break; }
   }
-  await api.storage.local.set({ [nøkkel]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true } });
+  await api.storage.local.set({ [nøkkel]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true, v: POD_V } });
   return data;
 }
 
@@ -1144,7 +1227,7 @@ const isoMinutter = (v) => {
   const m = String(v || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
   return m ? Math.round((+m[1] || 0) * 60 + (+m[2] || 0) + (+m[3] || 0) / 60) : 0;
 };
-function podmeEpisode(data, dato, tittel) {
+function podmeEpisode(data, dato, tittel, nr) {
   return podEpisode('pq:' + data.slug, dato, tittel, async () => {
     const res = await podmeKø(() => fetch(data.link));
     if (!res.ok) throw new Error('PodMe ' + res.status);
@@ -1157,7 +1240,7 @@ function podmeEpisode(data, dato, tittel) {
       title: String(e.name || '').trim(), date: e.datePublished || '', minutes: isoMinutter(e.duration),
       description: e.description || '', link: /^https:\/\/podme\.com\//.test(e.url || '') ? e.url : '',
     }));
-  });
+  }, nr);
 }
 
 async function finnPodcast(msg) {
@@ -1210,10 +1293,28 @@ async function finnPodcast(msg) {
   // flere dager samlet
   let episode = null;
   const tittel = p.deler.map((d) => d.tittelOrd.join(' ')).find(Boolean) || '';
-  if (msg.detaljer && !p.til && (p.dato || (p.ep && tittel))) {
-    try { episode = await (treff.data.source === 'podme' ? podmeEpisode : itunesEpisode)(treff.data, p.dato, tittel); } catch { episode = null; }
+  const lagtTil = String(msg.lagtTil || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || ''; // når torrenten ble lastet opp
+  if (msg.detaljer && !p.til && (p.dato || (p.ep && (tittel || lagtTil)))) {
+    try {
+      episode = await (treff.data.source === 'podme' ? podmeEpisode : itunesEpisode)(treff.data, p.dato, tittel, { ep: p.ep, lagtTil });
+    } catch { episode = null; }
   }
-  return { ...treff.data, tolket, episode, detaljer: !!msg.detaljer };
+  // Releaser fra PodMe: lenke til podkasten der også (og beskrivelsen derfra), når Apple har den
+  // samme podkasten
+  let podmeLink = '';
+  let description = treff.data.description || '';
+  if (msg.detaljer && treff.data.source === 'itunes' && p.kilde === 'PodMe' && (await harPodme())) {
+    for (const ord of [String(treff.data.name).split(/\s+/), hoved.navnOrd]) {
+      let pm = null;
+      try { pm = await podmeSøk(ord); } catch { break; }
+      if (pm) { podmeLink = pm.link; description ||= pm.description; break; }
+    }
+  }
+  // Podkastens beskrivelse fra Apple når releasen ikke er én episode med egen beskrivelse
+  if (msg.detaljer && treff.data.source === 'itunes' && !description && !episode?.description && (await harApplePodcasts())) {
+    try { description = await itunesBeskrivelse(treff.data); } catch { description = ''; }
+  }
+  return { ...treff.data, tolket, episode, ...(podmeLink && { podmeLink }), ...(description && { description }), detaljer: !!msg.detaljer };
 }
 
 // ---------------------------------------------------------------------------
@@ -1440,7 +1541,7 @@ async function finnSpill(msg) {
 // plakater og språk på nytt ved hver sidevisning. Én gang i døgnet ryddes utgåtte oppslag bort,
 // og er lagringen fortsatt stor, tas de eldste oppslagene først. Språk (m:), IMDb-, TMDB- og
 // Steam-id-er lært fra sidene (i:, k:, g:) og innstillingene røres ikke.
-const OPPSLAG = /^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq):/;
+const OPPSLAG = /^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|pd):/;
 const BUFFER_MAKS = 6e6; // tegn, omtrent byte
 const BUFFER_MÅL = 4e6;
 
@@ -1523,7 +1624,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
   }
   if (msg?.type === 'tom-buffer') {
     api.storage.local.get(null).then(async (all) => {
-      const keys = Object.keys(all).filter((k) => /^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|a0):/.test(k) || k === 'karusell');
+      const keys = Object.keys(all).filter((k) => (/^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|pd|a0):/.test(k) || k === 'karusell' || k === 'pmk'));
       if (keys.length) await api.storage.local.remove(keys);
       reply({ removed: keys.length });
     });

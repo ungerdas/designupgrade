@@ -411,6 +411,7 @@
     settHtml(hero.querySelector('.nbx-hero-status'), linje.map((x) => `<span>${x}</span>`).join(''));
 
     const badges = (funnet ? p.genres || [] : []).map((g) => `<span class="nbx-b nbx-b-genre">${esc(g)}</span>`);
+    if (funnet && p.podmeLink) badges.push(idBadge('podme', 'PodMe', 'Podkasten', p.podmeLink)); // release fra PodMe, data fra Apple
     const lenke = (e && e.link) || (funnet && p.link);
     if (lenke) badges.push(p.source === 'podme' ? idBadge('podme', 'PodMe', e && e.link ? 'Episoden' : 'Podkasten', lenke)
       : idBadge('apple', 'Apple Podcasts', e && e.link ? 'Episoden' : 'Podkasten', lenke));
@@ -418,7 +419,7 @@
 
     const plot = hero.querySelector('.nbx-hero-plot');
     if (plot && e?.description) plot.textContent = e.description;
-    else if (plot && ferdig && funnet && p.description) plot.textContent = p.description; // podkasten (PodMe)
+    else if (plot && ferdig && funnet && p.description) plot.textContent = p.description; // podkastens beskrivelse
     else if (plot && ferdig && !funnet && p.manglerTilgang) settHtml(plot, '<span class="nbx-hint">Klikk på Designupgrade-ikonet og «Gi tilgang» for å få omslag og info fra Apple Podcasts og PodMe.</span>');
     else if (plot && ferdig && !funnet && p.feil) settHtml(plot, '<span class="nbx-hint">Fikk ikke svar fra Apple Podcasts eller PodMe akkurat nå. Last siden på nytt om litt.</span>');
     else if (plot && ferdig) plot.remove();
@@ -623,7 +624,8 @@
       if (erPodkast) {
         // Først podkasten (omslag, navn og utgiver), så episoden (tittel, dato, lengde og beskrivelse).
         // Det andre spørsmålet søker også på nytt hvis podkasten ikke ble funnet sist.
-        const spør = (detaljer) => api.runtime.sendMessage({ type: 'podcast', navn: name, detaljer }).then((p) => (p && !p.error ? p : null), () => null);
+        const spør = (detaljer) => api.runtime.sendMessage({ type: 'podcast', navn: name, detaljer, lagtTil: inf['lagt til'] || '' })
+          .then((p) => (p && !p.error ? p : null), () => null);
         let p = await spør(false);
         if (p && p.source !== 'none') fyllPodkast(hero, p, name, false);
         p = (await spør(true)) || p;
