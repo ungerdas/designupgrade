@@ -208,7 +208,7 @@
       const [k, { q, thumbs }] = posters.waiting.entries().next().value;
       posters.waiting.delete(k);
       posters.active++;
-      // Musikk: cover fra Deezer/MusicBrainz (kvadratisk). Lydbøker: omslag fra
+      // Musikk: cover fra Deezer/MusicBrainz (kvadratisk). Lydbøker og e-bøker: omslag fra
       // Nasjonalbiblioteket. Spill: cover fra Steam. Podkaster: omslag fra Apple Podcasts
       // (kvadratisk). Ellers plakat fra TMDB.
       const melding = q.spill ? { type: 'spill', navn: q.spill, appid: q.spillId } : q.musikk ? { type: 'musikk', navn: q.musikk }
@@ -467,8 +467,12 @@
   }
   const godkjenningsside = () => NBX.side === 'approve';
 
+  // E-bøker ligger under Tidsskrift, med «E-Bøker» som medium
+  const erEbok = (cat, specs) => /^tidsskrift$/i.test(cat) && specs.some((s) => /^e-?b(ø|o)ker$/i.test(String(s).trim()));
+
   function lagKort(d) {
-    const k = KAT[d.cat.toLowerCase()] || [d.cat.toUpperCase().slice(0, 7), '#496686'];
+    const ebok = erEbok(d.cat, d.specs);
+    const k = ebok ? ['E-BOK', '#c9884d'] : KAT[d.cat.toLowerCase()] || [d.cat.toUpperCase().slice(0, 7), '#496686'];
     const navnRes = ((d.name.match(NAVN_RES) || [])[1] || '').toLowerCase();
     const visRes = (sp) => { const r = kortRes(sp); return navnRes && /^\d{3,4}p$/i.test(r) ? navnRes : r; };
     const res = d.specs.map(visRes).find((x) => /^\d{3,4}p$/i.test(x)) || navnRes;
@@ -480,7 +484,7 @@
     if (d.ny) meta.push('<span class="nbx-ny">Ny</span>');
     if (d.rating) meta.push(`<a class="nbx-rating" href="${esc(d.imdbHref)}" title="IMDb${d.top250 ? ' · Topp 250 #' + esc(d.top250) : ''}">${ikon('star')}${esc(d.rating)}</a>`);
     meta.push(`<span class="nbx-kat" style="color:${k[1]}">${esc(k[0])}</span>`);
-    d.specs.forEach((sp) => meta.push(`<span>${esc(visRes(sp))}</span>`));
+    d.specs.filter((sp) => !(ebok && /^e-?b(ø|o)ker$/i.test(sp))).forEach((sp) => meta.push(`<span>${esc(visRes(sp))}</span>`));
     hdrAv(d.name).forEach((h) => meta.push(`<span class="nbx-hdr" title="HDR-format">${esc(h)}</span>`));
     d.status.filter((st) => st !== flHel).forEach((st) => meta.push(`<span class="nbx-status">${esc(st)}</span>`));
     if (d.uploader) meta.push(`<a class="nbx-opplaster" href="${esc(d.uploader.href)}">${ikon('user')}${esc(d.uploader.name)}</a>`);
@@ -778,7 +782,9 @@
       if (kind && n.title.length > 1 && !alternativ) Object.assign(q, { title: n.title, year: n.year, kind });
       // Musikk: cover og albuminfo slås opp fra releasenavnet (bakgrunnen tolker det)
       if (/^musikk$/i.test(cat) && !erOnske && !alternativ) q.musikk = a.getAttribute('title') || a.textContent.trim();
-      if (/^lydb/i.test(cat) && !erOnske && !alternativ) q.bok = a.getAttribute('title') || a.textContent.trim();
+      // Lydbøker og e-bøker: omslag og omtale fra Nasjonalbiblioteket
+      const ebok = erEbok(cat, [...catTd.querySelectorAll('a[title]')].slice(1).map((x) => x.title));
+      if ((/^lydb/i.test(cat) || ebok) && !erOnske && !alternativ) q.bok = a.getAttribute('title') || a.textContent.trim();
       if (/^podcasts?$/i.test(cat) && !erOnske && !alternativ) q.podcast = a.getAttribute('title') || a.textContent.trim();
       // Spill: cover fra Steam, slått opp på tittelen i releasenavnet
       if (/^spill$/i.test(cat) && !erOnske && !alternativ) q.spill = a.getAttribute('title') || a.textContent.trim();

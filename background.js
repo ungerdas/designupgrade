@@ -616,7 +616,7 @@ function nb(sti = '', params = {}) {
 // Hvor forfatteren slutter og tittelen begynner, står ikke i navnet: det avgjøres mot treffene
 // hos Nasjonalbiblioteket (nbSceneBok). Til visning gjettes det på to ord til forfatteren, og
 // tre til for hver «og» rett etter («Eirik.Kristoffersen.Og.Frode.Kristoffersen.Beredt»).
-const SCENE_MERKE = /^(?:norwegian|norsk|nordic|swedish|danish|english|finnish|multi|audiobooks?|lydbok|abook|unabridged|web-?dl|webrip|retail|cdrip|cd|aac|mp3|m4b|m4a|flac|opus|ogg)$/i;
+const SCENE_MERKE = /^(?:norwegian|norsk|nordic|swedish|danish|english|finnish|multi|audiobooks?|lydbok|abook|unabridged|web-?dl|webrip|retail|cdrip|cd|aac|mp3|m4b|m4a|flac|opus|ogg|e-?books?|e-?bok|epub|kepub|pdf|mobi|azw3?|bookbeat|storytel|nextory|ibooks|kobo)$/i; // også e-bøker
 function sceneBok(navn) {
   const s = String(navn).trim();
   if (/\s/.test(s) || (s.match(/\./g) || []).length < 3) return null;
