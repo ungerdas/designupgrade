@@ -2586,3 +2586,19 @@ html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere tr.log_uploaded {
 :where(html.nbx-on.nbx-tema-mork) div#notificationList {
   z-index: 1000;
 }
+/* ── Kodesnutter ([code] i forum, kommentarer og beskrivelser) ── */
+/* Siden fargelegger koden med PHPs highlight_string(), som gir hver bit en
+   innebygd farge laget for hvit bakgrunn (style="color: #000000"). I den
+   mørke kodeboksen ble vanlig tekst svart på nesten svart, og PHP-kode fikk
+   mørkeblått og mørkegrønt. Fargene byttes mot lyse utgaver; !important
+   trengs for å slå de innebygde fargene. Oransje (kommentarer i PHP-kode)
+   leses fint og står som den er. */
+:where(html.nbx-on.nbx-tema-mork) div.codesub {
+  color: var(--text);
+}
+:where(html.nbx-on.nbx-tema-mork) div.codesub [style*="#000000"] { color: var(--text) !important; }
+:where(html.nbx-on.nbx-tema-mork) div.codesub [style*="#0000bb" i] { color: #8fb0ff !important; }
+:where(html.nbx-on.nbx-tema-mork) div.codesub [style*="#007700"] { color: #6fd08c !important; }
+:where(html.nbx-on.nbx-tema-mork) div.codesub [style*="#dd0000" i] { color: #ff8a8a !important; }
+/* «Enda mørkere» er uten blått: navn og variabler i PHP-kode blir hvite */
+html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.codesub [style*="#0000bb" i] { color: var(--text-bright) !important; }
