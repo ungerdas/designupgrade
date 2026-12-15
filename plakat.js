@@ -353,7 +353,7 @@
   }
 
   // ---------- Podkaster ----------
-  // Omslag, utgiver og sjangre fra Apple Podcasts (eller PodMe, for podkaster som bare finnes der),
+  // Omslag, utgiver og sjangre fra Apple Podcasts (eller PodMe og Podimo, for podkaster som bare finnes der),
   // og episoden (tittel, dato, lengde og beskrivelse) når releasen er én episode. Sesong, episode,
   // dato og kilde fra releasenavnet.
   const datoFmt = (d, valg) => new Date(d).toLocaleDateString('nb-NO', { timeZone: 'Europe/Oslo', ...valg });
@@ -373,7 +373,7 @@
   function fyllPodkast(hero, p, navn, ferdig = true) {
     hero.classList.toggle('nbx-loading', !ferdig);
     const t = p.tolket || {};
-    const funnet = p.source === 'itunes' || p.source === 'podme';
+    const funnet = p.source === 'itunes' || p.source === 'podme' || p.source === 'podimo';
     const e = funnet ? p.episode : null;
     const tittel = (funnet ? p.name : t.navn) || navn;
     let under = (e && e.title) || t.undertittel || '';
@@ -413,15 +413,15 @@
     const badges = (funnet ? p.genres || [] : []).map((g) => `<span class="nbx-b nbx-b-genre">${esc(g)}</span>`);
     if (funnet && p.podmeLink) badges.push(idBadge('podme', 'PodMe', 'Podkasten', p.podmeLink)); // release fra PodMe, data fra Apple
     const lenke = (e && e.link) || (funnet && p.link);
-    if (lenke) badges.push(p.source === 'podme' ? idBadge('podme', 'PodMe', e && e.link ? 'Episoden' : 'Podkasten', lenke)
-      : idBadge('apple', 'Apple Podcasts', e && e.link ? 'Episoden' : 'Podkasten', lenke));
+    const [kind, tjeneste] = { podme: ['podme', 'PodMe'], podimo: ['podimo', 'Podimo'] }[p.source] || ['apple', 'Apple Podcasts'];
+    if (lenke) badges.push(idBadge(kind, tjeneste, e && e.link ? 'Episoden' : 'Podkasten', lenke));
     settHtml(hero.querySelector('.nbx-hero-badges'), badges.join(''));
 
     const plot = hero.querySelector('.nbx-hero-plot');
     if (plot && e?.description) plot.textContent = e.description;
     else if (plot && ferdig && funnet && p.description) plot.textContent = p.description; // podkastens beskrivelse
-    else if (plot && ferdig && !funnet && p.manglerTilgang) settHtml(plot, '<span class="nbx-hint">Klikk på Designupgrade-ikonet og «Gi tilgang» for å få omslag og info fra Apple Podcasts og PodMe.</span>');
-    else if (plot && ferdig && !funnet && p.feil) settHtml(plot, '<span class="nbx-hint">Fikk ikke svar fra Apple Podcasts eller PodMe akkurat nå. Last siden på nytt om litt.</span>');
+    else if (plot && ferdig && !funnet && p.manglerTilgang) settHtml(plot, '<span class="nbx-hint">Klikk på Designupgrade-ikonet og «Gi tilgang» for å få omslag og info fra Apple Podcasts, PodMe og Podimo.</span>');
+    else if (plot && ferdig && !funnet && p.feil) settHtml(plot, '<span class="nbx-hint">Fikk ikke svar fra Apple Podcasts, PodMe eller Podimo akkurat nå. Last siden på nytt om litt.</span>');
     else if (plot && ferdig) plot.remove();
   }
 
@@ -613,7 +613,7 @@
       }
       if (erLydbok || erEbok) {
         // Først søket (omslag, tittel og forfatter), så omtale, sjangre og oppleser (ikke for e-bøker)
-        const spør = (detaljer) => api.runtime.sendMessage({ type: 'lydbok', navn: name, detaljer }).then((b) => (b && !b.error ? b : null), () => null);
+        const spør = (detaljer) => api.runtime.sendMessage({ type: 'lydbok', navn: name, detaljer, torrentside: true }).then((b) => (b && !b.error ? b : null), () => null);
         let b = await spør(false);
         if (b && b.source === 'nb' && !b.detaljer) {
           fyllBok(hero, b, name, false, erEbok);
