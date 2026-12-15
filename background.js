@@ -400,6 +400,9 @@ const norm = (s) => String(s || '').toLowerCase()
   .replace(/\b(vol(?:ume)?|part|pt|del)\b\.?\s*([ivx]+|\d+)\b/g, (_, o, n) => `vol ${ROMERSK[n] || n}`)
   .replace(/[^a-z0-9]+/g, ' ').trim();
 const ord = (s) => norm(s).split(' ').filter((w) => w && !['the', 'and', 'og', 'feat', 'ft', 'x', 'with', 'vs'].includes(w));
+// Releasenavn skriver ofte «ø» som «oe» og «å» som «aa» («Wideroee» = «Widerøe», «Paa» = «På»).
+// Begge sider gjøres like: ø → oe og å → aa først, så oe → o og aa → a.
+const nordisk = (s) => norm(String(s || '').replace(/[øØ]/g, 'oe').replace(/[åÅ]/g, 'aa')).replace(/aa/g, 'a').replace(/oe/g, 'o');
 // Utgavemerking som ikke skal telle: «(Remastered)», «(Deluxe Edition)», «- EP»
 const rensTittel = (t) => String(t).replace(/\s*[([][^)\]]*(remaster|deluxe|edition|version|expanded|anniversary|bonus|mono|stereo|explicit|utgave|single|\bep\b)[^)\]]*[)\]]/gi, ' ').replace(/\s+-\s+(single|ep)$/i, '');
 const VA_NAVN = /^(various artists|various|diverse artister|verschiedene interpreten|va)$/i;
@@ -614,8 +617,9 @@ function nb(sti = '', params = {}) {
 // Scenenavn med punktum: «Kjersti.Kvam.Ute.Av.Kontroll.2025.NORWEGiAN.AUDiOBOOK.WEB-DL.AAC-NORViNE».
 // Alt fra språket, AUDiOBOOK, kilden eller kodeken og utover er merking, og året står rett foran.
 // Hvor forfatteren slutter og tittelen begynner, står ikke i navnet: det avgjøres mot treffene
-// hos Nasjonalbiblioteket (nbSceneBok). Til visning gjettes det på to ord til forfatteren, og
-// tre til for hver «og» rett etter («Eirik.Kristoffersen.Og.Frode.Kristoffersen.Beredt»).
+// hos Nasjonalbiblioteket (nbSceneBok). Til visning gjettes det på to ord til forfatteren (tre med
+// en forbokstav: «Rolf.J.Widerøe»), og tre til for hver «og» rett etter
+// («Eirik.Kristoffersen.Og.Frode.Kristoffersen.Beredt»).
 const SCENE_MERKE = /^(?:norwegian|norsk|nordic|swedish|danish|english|finnish|multi|audiobooks?|lydbok|abook|unabridged|web-?dl|webrip|retail|cdrip|cd|aac|mp3|m4b|m4a|flac|opus|ogg|e-?books?|e-?bok|epub|kepub|pdf|mobi|azw3?|bookbeat|storytel|nextory|ibooks|kobo)$/i; // også e-bøker
 function sceneBok(navn) {
   const s = String(navn).trim();
@@ -636,6 +640,7 @@ function bokFraNavn(navn) {
   const scene = sceneBok(navn);
   if (scene) {
     let k = scene.ord.length > 2 ? 2 : 0;
+    if (k && /^\p{L}$/u.test(scene.ord[1]) && scene.ord.length > 3) k = 3; // «Rolf.J.Widerøe»
     while (k && /^(?:og|and|&)$/i.test(scene.ord[k] || '') && scene.ord.length > k + 3) k += 3;
     const tittel = scene.ord.slice(k).join(' ');
     const forfatter = scene.ord.slice(0, k).join(' ').replace(/\s(og|and)\s/gi, (m) => m.toLowerCase());
@@ -672,8 +677,8 @@ function bokFraNavn(navn) {
 }
 
 const BOK_STOPP = new Set(['the', 'and', 'og', 'en', 'et', 'ei', 'av', 'i', 'a', 'of', 'om', 'til', 'pa', 'med', 'x', 'feat']);
-// «Staalesen» = «Stålesen»: å er alt gjort om til a, aa gjøres om til a
-const bokOrd = (s) => norm(s).replace(/aa/g, 'a').replace(/\b([a-z]) (?=\d)/g, '$1').split(' ').filter((w) => w && !BOK_STOPP.has(w)); // «U-2» = «U2»
+// «Staalesen» = «Stålesen» og «Wideroee» = «Widerøe» (nordisk)
+const bokOrd = (s) => nordisk(s).replace(/\b([a-z]) (?=\d)/g, '$1').split(' ').filter((w) => w && !BOK_STOPP.has(w)); // «U-2» = «U2»
 const snuNavn = (n) => { const m = String(n).match(/^([^,]+),\s*(.+)$/); return (m ? `${m[2]} ${m[1]}` : String(n)).replace(/\s+/g, ' ').trim(); };
 const somNavn = (n) => bokOrd(n).join(' ');
 
@@ -763,25 +768,33 @@ async function nbSceneBok(p) {
     const tittel = ord.slice(n).join(' ');
     delinger.push({ forfatter: ord.slice(0, n).join(' '), tittel, deler: [tittel], år: p.år, delNr: '' });
   }
-  const q = nbSpørring(ord.join(' '));
-  if (!q) return null;
-  const svar = await nb('', { q, filter: 'mediatype:bøker', size: 40 });
   // Står forfatteren først blant opphavspersonene, er det boka selv og ikke for eksempel et
   // teaterprogram om den («1984 : av George Orwell» av Erika Hebbert, Orwell som nummer to)
   const først = (k, d) => (bokOrd(k.forfattere[0] || '').some((w) => bokOrd(d.forfatter).includes(w)) ? 0.5 : 0);
-  const finn = (kandidater, bareHovedtittel) => bokTreff(svar, (k) => {
-    // Uten forfatter må hovedtittelen alene dekke navnet (ikke «… : av George Orwell»)
-    const kk = bareHovedtittel ? { ...k, tittel: k.tittel.split(/\s+:\s+|:\s/)[0] } : k;
-    let best = null;
-    for (const d of kandidater) {
-      const s = bokPoeng(kk, d, d.tittel);
-      if (s && (!best || s + først(k, d) > best.s)) best = { s: s + først(k, d), pp: d };
-    }
-    return best;
-  });
-  let treff = finn(delinger.filter((d) => d.forfatter), false);
-  if (!treff.length) treff = finn(delinger.filter((d) => !d.forfatter), true);
-  return treff.length ? bokSvar(treff) : null;
+  // Søket hos Nasjonalbiblioteket finner bare bøker med alle ordene, så «Wideroee» finner ikke
+  // «Widerøe». Uten treff søkes det med ø og æ for oe og ae, og så uten ordene som kan være skrevet
+  // om (oe, ae, aa: «Aass» er et ekte navn, så aa gjøres ikke om til å).
+  const søk = [ord.join(' '), ord.map((w) => w.replace(/oe/g, 'ø').replace(/Oe/g, 'Ø').replace(/ae/g, 'æ').replace(/Ae/g, 'Æ')).join(' ')];
+  const sikre = ord.filter((w) => !/oe|ae|aa/i.test(w));
+  if (sikre.length >= 2 && sikre.length < ord.length) søk.push(sikre.join(' '));
+  for (const q of new Set(søk.map(nbSpørring))) {
+    if (!q) continue;
+    const svar = await nb('', { q, filter: 'mediatype:bøker', size: 40 });
+    const finn = (kandidater, bareHovedtittel) => bokTreff(svar, (k) => {
+      // Uten forfatter må hovedtittelen alene dekke navnet (ikke «… : av George Orwell»)
+      const kk = bareHovedtittel ? { ...k, tittel: k.tittel.split(/\s+:\s+|:\s/)[0] } : k;
+      let best = null;
+      for (const d of kandidater) {
+        const s = bokPoeng(kk, d, d.tittel);
+        if (s && (!best || s + først(k, d) > best.s)) best = { s: s + først(k, d), pp: d };
+      }
+      return best;
+    });
+    let treff = finn(delinger.filter((d) => d.forfatter), false);
+    if (!treff.length) treff = finn(delinger.filter((d) => !d.forfatter), true);
+    if (treff.length) return bokSvar(treff);
+  }
+  return null;
 }
 
 // «Romanar» er nynorsk for «Romaner»: én av hver, stor forbokstav
@@ -829,12 +842,14 @@ async function finnLydbok(msg) {
   if (p.pakke || !bokOrd(p.tittel).length) return { source: 'none', tolket };
   const nøkkel = 'lb:' + [somNavn(p.forfatter), somNavn(p.tittel), p.år].join('|');
   const lagret = (await api.storage.local.get(nøkkel))[nøkkel];
-  const fersk = lagret && Date.now() - lagret.t < (lagret.miss ? MISS_DAYS : KEEP_DAYS) * 864e5 && (lagret.miss || lagret.data?.v === BOK_V);
+  // «Ikke funnet» huskes i tre dager (på torrentsiden ti minutter), og bare fra samme versjon av oppslaget
+  const levetid = !lagret?.miss ? KEEP_DAYS * 864e5 : msg.torrentside ? 10 * 60e3 : MISS_DAYS * 864e5;
+  const fersk = lagret && Date.now() - lagret.t < levetid && (lagret.miss ? lagret.v === BOK_V : lagret.data?.v === BOK_V);
   if (fersk && lagret.miss) return { source: 'none', tolket };
   let data = fersk ? lagret.data : null;
   if (!data) {
     try { data = await nbBok(p); } catch { return { source: 'none', tolket }; } // nettverk: prøv igjen neste gang
-    await api.storage.local.set({ [nøkkel]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true } });
+    await api.storage.local.set({ [nøkkel]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true, v: BOK_V } });
     if (!data) return { source: 'none', tolket };
   }
   if (msg.detaljer && !data.detaljer) {
@@ -888,7 +903,7 @@ function itunes(sti, params = {}) {
 // navnet («Tore og Haralds podcast»), så det ordet regnes ikke som merking.
 const POD_KILDE = { podme: 'PodMe', podimo: 'Podimo', storytel: 'Storytel', spotify: 'Spotify' };
 const POD_MERKE = /^(?:norwegian|norsk|nordic|swedish|danish|english|multi|web-?dl|webrip|aac|mp3|m4a|m4b|opus|ogg|flac|vbr|proper|repack|komplett|complete|samling)$/i;
-const podOrd = (s) => norm(s).replace(/aa/g, 'a').split(' ').filter((w) => w && w !== 'og' && w !== 'and'); // «Statsraad» = «Statsråd», «&» = «og»
+const podOrd = (s) => nordisk(s).split(' ').filter((w) => w && w !== 'og' && w !== 'and'); // «Statsraad» = «Statsråd», «Loegnene» = «Løgnene», «&» = «og»
 const podBort = (a) => (a.length > 1 && /^(?:podcast|podkast|podden|pod)$/.test(a[a.length - 1]) ? a.slice(0, -1) : a);
 const erStart = (a, b) => a.length <= b.length && a.every((w, i) => w === b[i]);
 const podDato = (d, m, å) => (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? `${å}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '');
@@ -966,7 +981,7 @@ function podFraNavn(navn) {
   };
 }
 
-// Apples sjangre er på engelsk
+// Sjangrene hos Apple, PodMe og Podimo er på engelsk
 const POD_SJANGER = {
   Comedy: 'Komedie', 'Comedy Interviews': 'Komedie', Improv: 'Komedie', 'Stand-Up': 'Stand-up', 'Stand-Up Comedy': 'Stand-up', 'Comedy Fiction': 'Komedie',
   News: 'Nyheter', 'Daily News': 'Nyheter', 'News Commentary': 'Nyhetskommentar', 'Business News': 'Næringsliv', 'Tech News': 'Teknologi',
@@ -987,6 +1002,10 @@ const POD_SJANGER = {
   'Science Fiction': 'Science fiction', Interviews: 'Intervjuer', Entertainment: 'Underholdning', Relations: 'Relasjoner',
   Conversation: 'Samtale', Society: 'Samfunn', Health: 'Helse', Sport: 'Sport', Crime: 'Krim', Culture: 'Kultur', Kids: 'Barn',
   Personal: 'Personlig', Lifestyle: 'Livsstil', Economy: 'Økonomi', Knowledge: 'Kunnskap', Audiobooks: 'Lydbøker', Satire: 'Satire',
+  // Podimo (sjangeren står på episodene)
+  'News & politics': 'Nyheter og politikk', 'True crime & mysteries': 'True crime', 'Personal stories & conversations': 'Personlige historier og samtaler',
+  'Health & personal development': 'Helse og personlig utvikling', 'History & religion': 'Historie og religion', 'Culture & leisure': 'Kultur og fritid',
+  'Love & Romance': 'Kjærlighet og romantikk', 'Technology & science': 'Teknologi og vitenskap', Family: 'Barn og familie', Sleep: 'Søvn',
 };
 
 // 3 = samme navn. 2 = navnet i releasen er starten på podkastens («Friminutt» = «Friminutt med
@@ -1243,6 +1262,131 @@ function podmeEpisode(data, dato, tittel, nr) {
   }, nr);
 }
 
+// ---------- Podimo ----------
+// Podimo har mange podkaster som bare finnes der («Duellen» med Fredrik Solvang), og et likt navn
+// hos Apple er ofte en helt annen podkast. Adressen kan ikke lages av navnet (duellen_solvang), så
+// den finnes i Podimos oversikt over norske podkaster (sitemap). Podkastens side har schema.org-data
+// tidlig i siden: navn, programleder, omslag, beskrivelse og de 15 siste episodene med tittel, dato,
+// lengde og sjanger. Bare begynnelsen av siden leses (den er rundt et halvt megabyte).
+const PODIMO = 'https://podimo.com';
+const podimoKø = kø(300);
+async function harPodimo() {
+  try { return await api.permissions.contains({ origins: [PODIMO + '/*'] }); } catch { return true; }
+}
+
+// Oversikten (rundt 7000 podkaster) hentes på nytt hver dag, og bare én gang om flere sider ber om
+// den samtidig. Nøkkelen til hver adresse (som podOrd lager den) regnes ut én gang.
+let podimoOversikt = null; // { t, nøkler: [[slug, nøkkel]] }
+let podimoHenter = null;
+async function podimoKatalog() {
+  if (podimoOversikt && Date.now() - podimoOversikt.t < 864e5) return podimoOversikt.nøkler;
+  podimoHenter ||= (async () => {
+    let lagret = (await api.storage.local.get('pik')).pik;
+    if (!(lagret && Date.now() - lagret.t < 864e5 && Array.isArray(lagret.data))) {
+      const hent = async (url) => {
+        const res = await podimoKø(() => fetch(url));
+        if (!res.ok) throw new Error('Podimo ' + res.status);
+        return res.text();
+      };
+      const kart = [...(await hent(`${PODIMO}/sitemap_index.xml`)).matchAll(/<loc>(https:\/\/podimo\.com\/sitemaps\/nb-NO-podcast-\d+\.xml)<\/loc>/g)].map((m) => m[1]).slice(0, 5);
+      const slugger = [];
+      for (const url of kart) {
+        for (const m of (await hent(url)).matchAll(/<loc>https:\/\/podimo\.com\/no\/shows\/([^<\/?#\s]+)<\/loc>/g)) slugger.push(m[1]);
+      }
+      if (!slugger.length) throw new Error('Podimo: tom oversikt');
+      lagret = { t: Date.now(), data: slugger };
+      await api.storage.local.set({ pik: lagret });
+    }
+    podimoOversikt = { t: lagret.t, nøkler: lagret.data.map((s) => [s, podBort(podOrd(s)).join(' ')]) };
+    return podimoOversikt.nøkler;
+  })().finally(() => { podimoHenter = null; });
+  return podimoHenter;
+}
+
+// Podkastens side: schema.org-dataene (podkasten og de siste episodene). Siden huskes i ti minutter,
+// så episoden på torrentsiden ikke trenger å hente den en gang til.
+const podimoSider = new Map();
+async function podimoSide(slug) {
+  const husket = podimoSider.get(slug);
+  if (husket && Date.now() - husket.t < 10 * 60e3) return husket.side;
+  const res = await podimoKø(() => fetch(`${PODIMO}/no/shows/${encodeURIComponent(slug)}`));
+  if (res.status === 404) return null;
+  if (!res.ok || !res.body) throw new Error('Podimo ' + res.status);
+  const leser = res.body.getReader();
+  const dekoder = new TextDecoder();
+  let tekst = '';
+  let data = null;
+  try {
+    while (!data && tekst.length < 400000) {
+      const { done, value } = await leser.read();
+      if (done) break;
+      tekst += dekoder.decode(value, { stream: true });
+      const m = tekst.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+      if (m) { try { data = [JSON.parse(m[1])].flat(); } catch { data = []; } }
+    }
+  } finally {
+    leser.cancel().catch(() => {});
+  }
+  const serie = data?.find((d) => d?.['@type'] === 'PodcastSeries');
+  const side = serie?.name ? { serie, episoder: data.filter((d) => d?.['@type'] === 'PodcastEpisode') } : null;
+  podimoSider.set(slug, { t: Date.now(), side });
+  if (podimoSider.size > 20) podimoSider.delete(podimoSider.keys().next().value);
+  return side;
+}
+
+function podimoData(slug, side, s) {
+  const { serie, episoder } = side;
+  const sjangre = [];
+  for (const g of episoder.flatMap((e) => [e.genre || []].flat())) {
+    const ny = POD_SJANGER[g] || g;
+    if (g && !sjangre.includes(ny)) sjangre.push(ny);
+  }
+  const vert = String(serie.author?.name || '').trim();
+  return {
+    source: 'podimo', v: POD_V, id: slug, slug, name: String(serie.name).trim(), artist: /^podimo$/i.test(vert) ? '' : vert,
+    genres: sjangre.slice(0, 3), cover: serie.image || '', thumb: serie.image || '',
+    link: `${PODIMO}/no/shows/${encodeURIComponent(slug)}`, description: podKort(serie.description), tracks: episoder.length, s,
+  };
+}
+
+// Navnet i releasen mot oversikten: samme navn, navnet er starten på adressen («Duellen» =
+// duellen_solvang), eller alle ordene i adressen står i navnet. Høyst fire sider hentes, og navnet
+// på siden må stemme (podPoeng 2 eller 3).
+async function podimoSøk(navnOrd, nytt = false) {
+  const mål = podBort(podOrd(navnOrd.join(' '))).join(' ');
+  if (!mål) return null;
+  const nøkkel = 'pi:' + mål;
+  const lagret = (await api.storage.local.get(nøkkel))[nøkkel];
+  const levetid = !lagret?.miss ? KEEP_DAYS * 864e5 : nytt ? 10 * 60e3 : MISS_DAYS * 864e5;
+  if (lagret && Date.now() - lagret.t < levetid && (lagret.miss ? lagret.v === POD_V : lagret.data?.v === POD_V)) return lagret.miss ? null : lagret.data;
+  const målOrd = mål.split(' ');
+  const kandidater = [];
+  for (const [slug, k] of await podimoKatalog()) {
+    if (!k) continue;
+    const kOrd = k.split(' ');
+    const r = k === mål ? 0 : k.startsWith(mål + ' ') ? 1 : kOrd.length >= 2 && kOrd[0] === målOrd[0] && kOrd.every((w) => målOrd.includes(w)) ? 2 : -1;
+    if (r >= 0) kandidater.push({ slug, r, n: k.length });
+  }
+  kandidater.sort((a, b) => a.r - b.r || a.n - b.n);
+  let data = null;
+  for (const { slug } of kandidater.slice(0, 4)) {
+    const side = await podimoSide(slug);
+    if (!side) continue;
+    const poeng = podPoeng({ collectionName: side.serie.name, artistName: side.serie.author?.name }, navnOrd);
+    if (poeng >= 2 && poeng > (data?.s || 0)) data = podimoData(slug, side, poeng);
+    if (data?.s === 3) break;
+  }
+  await api.storage.local.set({ [nøkkel]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true, v: POD_V } });
+  return data;
+}
+
+function podimoEpisode(data, dato, tittel, nr) {
+  return podEpisode('pj:' + data.slug, dato, tittel, async () => ((await podimoSide(data.slug))?.episoder || []).map((e) => ({
+    title: String(e.name || '').trim(), date: e.datePublished || '', minutes: isoMinutter(e.duration),
+    description: e.description || '', link: /^https:\/\/podimo\.com\//.test(e.url || '') ? e.url : '',
+  })), nr);
+}
+
 async function finnPodcast(msg) {
   const p = podFraNavn(String(msg.navn || '').slice(0, 300));
   const tolket = { navn: '', undertittel: '', dato: p.dato, til: p.til, år: p.år, sesong: p.sesong, sesongTil: p.sesongTil, ep: p.ep, epTil: p.epTil, kilde: p.kilde, komplett: p.komplett };
@@ -1250,9 +1394,23 @@ async function finnPodcast(msg) {
   // Hver del søkes for seg. Gir flere deler treff («Forfulgt - Svarttrost»), vinner det beste
   // navnet, og så podkasten med flest episoder.
   let treff = null;
-  let feil = false; // Apple svarte ikke (nettverk, eller for mange søk): ingenting huskes, prøv igjen senere
-  const tilgang = await harItunes();
-  for (const [k, d] of tilgang ? p.deler.entries() : []) {
+  let feil = false; // en tjeneste svarte ikke (nettverk, eller for mange søk): ingenting huskes, prøv igjen senere
+  // Releaser fra Podimo: Podimo først. Podkastene der finnes sjelden hos Apple, og et likt navn hos
+  // Apple er ofte en annen podkast («Duellen» fra TV2 Nord). Uten kilde i navnet prøves Podimo sist.
+  let tilgangPodimo = true;
+  const søkPodimo = async () => {
+    tilgangPodimo = await harPodimo();
+    for (const [k, d] of tilgangPodimo ? p.deler.entries() : []) {
+      if (/^\d+$/.test(d.navnOrd[0])) continue;
+      let data = null;
+      try { data = await podimoSøk(d.navnOrd, !!msg.detaljer); } catch { feil = true; continue; }
+      if (data && (!treff || data.s > treff.data.s)) treff = { data, k };
+    }
+  };
+  if (p.kilde === 'Podimo') await søkPodimo();
+  // Uten tilgang til Podimo bes det om den (på torrentsiden), i stedet for å gjette hos Apple
+  const tilgang = p.kilde === 'Podimo' && !tilgangPodimo ? false : await harItunes();
+  for (const [k, d] of tilgang && !treff ? p.deler.entries() : []) {
     if (/^\d+$/.test(d.navnOrd[0])) continue; // «183 episoder»
     let data = null;
     try { data = await podSøk(d.navnOrd, !!msg.detaljer); } catch { feil = true; continue; }
@@ -1269,6 +1427,7 @@ async function finnPodcast(msg) {
       if (data && (!treff || data.s > treff.data.s)) treff = { data, k };
     }
   }
+  if (!treff && !p.kilde) await søkPodimo();
   const k = treff ? treff.k : 0;
   const hoved = p.deler[k];
   const under = [];
@@ -1288,7 +1447,7 @@ async function finnPodcast(msg) {
   for (const d of p.deler) if (d.tittelOrd.length) under.push(d.tittelOrd.join(' '));
   tolket.navn = hoved.navnOrd.join(' ');
   tolket.undertittel = under.join(' – ');
-  if (!treff) return { source: 'none', tolket, ...(feil && { feil: true }), ...((!tilgang || !tilgangPodme) && { manglerTilgang: true }) };
+  if (!treff) return { source: 'none', tolket, ...(feil && { feil: true }), ...((!tilgang || !tilgangPodme || !tilgangPodimo) && { manglerTilgang: true }) };
   // Episoden bare når releasen er én episode (dato eller episodenummer), ikke en hel sesong eller
   // flere dager samlet
   let episode = null;
@@ -1296,7 +1455,7 @@ async function finnPodcast(msg) {
   const lagtTil = String(msg.lagtTil || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || ''; // når torrenten ble lastet opp
   if (msg.detaljer && !p.til && (p.dato || (p.ep && (tittel || lagtTil)))) {
     try {
-      episode = await (treff.data.source === 'podme' ? podmeEpisode : itunesEpisode)(treff.data, p.dato, tittel, { ep: p.ep, lagtTil });
+      episode = await ({ podme: podmeEpisode, podimo: podimoEpisode }[treff.data.source] || itunesEpisode)(treff.data, p.dato, tittel, { ep: p.ep, lagtTil });
     } catch { episode = null; }
   }
   // Releaser fra PodMe: lenke til podkasten der også (og beskrivelsen derfra), når Apple har den
@@ -1541,7 +1700,7 @@ async function finnSpill(msg) {
 // plakater og språk på nytt ved hver sidevisning. Én gang i døgnet ryddes utgåtte oppslag bort,
 // og er lagringen fortsatt stor, tas de eldste oppslagene først. Språk (m:), IMDb-, TMDB- og
 // Steam-id-er lært fra sidene (i:, k:, g:) og innstillingene røres ikke.
-const OPPSLAG = /^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|pd):/;
+const OPPSLAG = /^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|pd|pi|pj):/;
 const BUFFER_MAKS = 6e6; // tegn, omtrent byte
 const BUFFER_MÅL = 4e6;
 
@@ -1624,7 +1783,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
   }
   if (msg?.type === 'tom-buffer') {
     api.storage.local.get(null).then(async (all) => {
-      const keys = Object.keys(all).filter((k) => (/^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|pd|a0):/.test(k) || k === 'karusell' || k === 'pmk'));
+      const keys = Object.keys(all).filter((k) => (/^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|pd|pi|pj|a0):/.test(k) || k === 'karusell' || k === 'pmk' || k === 'pik'));
       if (keys.length) await api.storage.local.remove(keys);
       reply({ removed: keys.length });
     });

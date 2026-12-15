@@ -220,9 +220,10 @@ html.nbx-on .nbx-hero-wrap > h2 { display: none; }
 /* Lydbøker: undertittelen etter tittelen, Nasjonalbiblioteket-merke */
 .nbx-hero-undertittel { font-weight: 400; font-size: 18px; color: #dbe5ef; }
 .nbx-hero .nbx-id-nb i { background: #111; color: #fff; }
-/* Podkaster: Apple Podcasts-merke, og avsnittene i episodens beskrivelse */
+/* Podkaster: merker for Apple Podcasts, PodMe og Podimo, og avsnittene i episodens beskrivelse */
 .nbx-hero .nbx-id-apple i { background: linear-gradient(#f452ff, #832bc1); color: #fff; }
 .nbx-hero .nbx-id-podme i { background: #e84c6d; color: #fff; }
+.nbx-hero .nbx-id-podimo i { background: #794cf8; color: #fff; }
 .nbx-hero.nbx-podkast p.nbx-hero-plot { white-space: pre-line; }
 /* Spill: Steam-merke, og det brede bildet når Steam ikke har stående cover */
 .nbx-hero .nbx-id-steam i { background: #1b2838; color: #66c0f4; }
