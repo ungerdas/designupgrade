@@ -1,0 +1,320 @@
+/* Designupgrade — forumet (forum.js)
+   ---------------------------------------------------------------
+   Emnelistene og forumoversikten (bare på PC, på mobil er de kort: mobil.css), sidevelgeren
+   og svarboksene. Fargene følger temaet: lys modus har sidens egne farger, mørk modus
+   variablene fra tema-mork.css. «Forumet: Vanlig» i popupen gir klassen nbx-forum-vanlig. */
+
+html.nbx-on {
+  --nbx-f-linje: rgba(127, 127, 127, .24);
+  --nbx-f-hover: rgba(127, 127, 127, .08);
+  --nbx-f-aksent: #3d7cc9;
+  /* Forumoversikten: hvert forum er et eget kort */
+  --nbx-f-kort: rgba(127, 127, 127, .05);
+  --nbx-f-kort-hover: rgba(127, 127, 127, .11);
+  --nbx-f-kant: rgba(127, 127, 127, .3);
+  --nbx-f-skille: rgba(127, 127, 127, .2);
+}
+html.nbx-on.nbx-tema-mork {
+  --nbx-f-linje: var(--border-bright);
+  --nbx-f-hover: var(--bg-hover);
+  --nbx-f-aksent: var(--accent);
+  --nbx-f-kort: var(--bg-panel);
+  --nbx-f-kort-hover: var(--bg-hover);
+  --nbx-f-kant: var(--border-bright);
+  --nbx-f-skille: var(--border);
+}
+
+/* ---------- Emnelister og forumoversikten ---------- */
+html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) #lastposts { width: auto !important; max-width: 1000px; }
+html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+html.nbx-on:not(.nbx-mobil) table.nbx-emneliste {
+  border: 1px solid var(--nbx-f-linje);
+  border-radius: 8px;
+  overflow: hidden;
+}
+html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) :is(td, th).nbx-fskjul { display: none; }
+html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) td {
+  padding: 9px 14px !important;
+  vertical-align: middle;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+  background: none !important;
+  border: 0 !important;
+  border-top: 1px solid var(--nbx-f-linje) !important;
+}
+html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) tr:hover > td { background: var(--nbx-f-hover) !important; }
+/* Overskriftene: «Emne» og «Siste innlegg» i emnelistene, kategoriene i forumoversikten */
+html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) th {
+  padding: 8px 14px !important;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  background: none !important;
+  border: 0 !important;
+  opacity: .75;
+}
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste tr.nbx-fseksjon th { padding: 16px 14px 0 !important; font-size: 11px; }
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste tr.nbx-fseksjon:first-child th { padding-top: 0 !important; }
+
+/* Forumoversikten: hvert forum som et eget kort med luft imellom, og en tynn strek mellom
+   forumet og siste innlegg */
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste { border-spacing: 0 6px; }
+/* Sidens tomme skillerader mellom kategoriene (td.forumspacer) trengs ikke, kategorioverskriften gir luft */
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste tr:has(> td.forumspacer) { display: none; }
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste tr.nbx-forumrad > td {
+  padding-top: 11px !important;
+  padding-bottom: 11px !important;
+  background: var(--nbx-f-kort) !important;
+  border-top: 1px solid var(--nbx-f-kant) !important;
+  border-bottom: 1px solid var(--nbx-f-kant) !important;
+}
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste tr.nbx-forumrad > td:first-child { border-left: 1px solid var(--nbx-f-kant) !important; border-radius: 8px 0 0 8px; }
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste tr.nbx-forumrad > td:last-child { border-right: 1px solid var(--nbx-f-kant) !important; border-radius: 0 8px 8px 0; }
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste tr.nbx-forumrad > td.nbx-siste { border-left: 1px solid var(--nbx-f-skille) !important; }
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste tr.nbx-forumrad:hover > td { background: var(--nbx-f-kort-hover) !important; }
+
+/* Første kolonne: prikk for nye innlegg (ring: du har skrevet her), tittel og linja under */
+html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) td:first-child {
+  position: relative;
+  padding-left: 32px !important;
+}
+html.nbx-on .nbx-fstatus {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+html.nbx-on .nbx-fstatus-ulest { background: var(--nbx-f-aksent); }
+html.nbx-on .nbx-fstatus-mine { border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent); }
+html.nbx-on :is(a.nbx-emnetittel, a.nbx-forumnavn) {
+  font-size: 13px;
+  font-weight: 600 !important;
+  text-decoration: none;
+}
+html.nbx-on tr.nbx-ulest :is(a.nbx-emnetittel, a.nbx-forumnavn) { font-weight: 800 !important; }
+html.nbx-on :is(a.nbx-emnetittel, a.nbx-forumnavn):hover { text-decoration: underline; }
+html.nbx-on .nbx-forumbeskr { display: block; margin-top: 2px; font-size: 12px; opacity: .8; }
+html.nbx-on table.nbx-forumliste a.nbx-forumnavn { font-size: 14px; }
+/* «418 emner · 14 827 innlegg» svakere enn beskrivelsen */
+html.nbx-on table.nbx-forumliste td:first-child > .nbx-emnemeta { margin-top: 4px; font-size: 10.5px; opacity: .55; }
+html.nbx-on .nbx-flaas { display: inline-block; margin-left: 5px; line-height: 0; vertical-align: -1px; opacity: .55; }
+html.nbx-on .nbx-fklistret {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--nbx-f-aksent) 16%, transparent);
+  color: var(--nbx-f-aksent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 16px;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+/* Sidetallene etter tittelen */
+html.nbx-on a.nbx-emneside {
+  display: inline-block;
+  min-width: 16px;
+  margin-left: 3px;
+  padding: 0 5px;
+  border: 1px solid var(--nbx-f-linje);
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 400 !important;
+  line-height: 16px;
+  text-align: center;
+  text-decoration: none !important;
+  opacity: .8;
+}
+html.nbx-on a.nbx-emneside:hover { background: var(--nbx-f-hover); opacity: 1; }
+html.nbx-on .nbx-emnemeta { margin-top: 2px; font-size: 11px; opacity: .72; }
+html.nbx-on .nbx-emnemeta a { font-weight: 600; }
+html.nbx-on .nbx-fskille { margin: 0 6px; opacity: .6; }
+html.nbx-on a.nbx-fbokmerke { margin-left: 8px; opacity: .6; }
+html.nbx-on a.nbx-fbokmerke:hover { opacity: 1; }
+html.nbx-on a.nbx-fbokmerke img { width: 12px !important; height: auto !important; vertical-align: -2px; }
+
+/* Siste innlegg */
+html.nbx-on:not(.nbx-mobil) table.nbx-emneliste td.nbx-siste { width: 170px; white-space: nowrap; }
+html.nbx-on:not(.nbx-mobil) table.nbx-forumliste td.nbx-siste { width: 260px; }
+html.nbx-on a.nbx-sistetid { font-weight: 600; text-decoration: none; }
+html.nbx-on a.nbx-sistetid:hover { text-decoration: underline; }
+html.nbx-on a.nbx-forumsiste {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Mørk modus: emnet i «siste innlegg» i vanlig tekstfarge, så forumnavnene er det som lyser */
+html.nbx-on.nbx-tema-mork a.nbx-forumsiste { color: var(--text); }
+html.nbx-on.nbx-tema-mork a.nbx-forumsiste:hover { color: var(--text-bright); }
+
+/* ---------- Sidevelgeren ---------- */
+/* Mørk modus har knapper fra før (tema-mork.css). I lys modus blir sidetallene og lenkene
+   («Søk», «Marker uleste innlegg som leste» …) også knapper, uten skilletegnene – bare i forumet
+   (sidevelgeren på torrentlisten har en annen oppbygning og står som før). */
+html.nbx-on:not(.nbx-tema-mork, .nbx-forum-vanlig) div.pager:has(a[href^="?action="], a[href*="forums.php"]) {
+  margin: 12px 0;
+  font-size: 0; /* skilletegnene «|» og mellomrom */
+  line-height: 1;
+  text-align: center;
+}
+html.nbx-on:not(.nbx-tema-mork, .nbx-forum-vanlig) div.pager:has(a[href^="?action="], a[href*="forums.php"]) strong {
+  display: inline-flex;
+  margin: 0 2px 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+html.nbx-on:not(.nbx-tema-mork, .nbx-forum-vanlig) div.pager:has(a[href^="?action="], a[href*="forums.php"]) strong > :is(a, span) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border: 1px solid rgba(127, 127, 127, .35);
+  border-radius: 6px;
+  text-decoration: none;
+}
+html.nbx-on:not(.nbx-tema-mork, .nbx-forum-vanlig) div.pager:has(a[href^="?action="], a[href*="forums.php"]) strong > a:hover { background: rgba(127, 127, 127, .12); }
+html.nbx-on:not(.nbx-tema-mork, .nbx-forum-vanlig) div.pager:has(a[href^="?action="], a[href*="forums.php"]) strong:not(.prev, .next) > span { border-color: #496686; background: #496686; color: #fff; }
+html.nbx-on:not(.nbx-tema-mork, .nbx-forum-vanlig) div.pager:has(a[href^="?action="], a[href*="forums.php"]) strong:is(.prev, .next) > span { opacity: .45; }
+/* «…» mellom sidetallene (forum.js) */
+html.nbx-on div.pager .nbx-pager-gap {
+  display: inline-block;
+  margin: 0 4px;
+  font-size: 13px;
+  line-height: 28px;
+  vertical-align: top;
+  opacity: .6;
+}
+
+/* Sidevelgeren for kommentarer på torrentsiden («  ‹  [Side 1 av 1]  ›  »), som i mørk modus */
+html.nbx-on:not(.nbx-tema-mork) div.wrapPager { width: auto; }
+html.nbx-on:not(.nbx-tema-mork) .pagination {
+  float: none;
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid rgba(127, 127, 127, .35);
+  border-radius: 6px;
+}
+html.nbx-on:not(.nbx-tema-mork) .pagination a {
+  float: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-left: 1px solid rgba(127, 127, 127, .35);
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+}
+html.nbx-on:not(.nbx-tema-mork) .pagination a:first-child { border-left: 0; }
+html.nbx-on:not(.nbx-tema-mork) .pagination a:hover { background: rgba(127, 127, 127, .12); }
+html.nbx-on:not(.nbx-tema-mork) .pagination a.disabled,
+html.nbx-on:not(.nbx-tema-mork) .pagination a.disabled:hover { background: transparent; opacity: .35; cursor: default; }
+html.nbx-on:not(.nbx-tema-mork) .pagination input[type="text"] {
+  float: none;
+  width: 110px;
+  height: 28px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-left: 1px solid rgba(127, 127, 127, .35);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  text-align: center;
+  box-shadow: none;
+}
+
+/* ---------- Svarboksene ---------- */
+/* Hurtigsvaret like bredt som innleggene, og tekstfeltene i full bredde med runde hjørner.
+   Feltet vokser med teksten (forum.js). */
+html.nbx-on:not(.nbx-forum-vanlig) :is(h1.quickreply, .contentbox.quickreply) {
+  box-sizing: border-box;
+  width: min(100%, 900px);
+  margin-right: auto;
+  margin-left: auto;
+}
+html.nbx-on:not(.nbx-forum-vanlig) .contentbox.quickreply { text-align: left; }
+/* Redigeringsboksen (nytt emne, svar, rediger, kommentarer): knappene øverst, tekstfeltet så bredt
+   som det er plass til, og smilefjesene i en kolonne til høyre (siden hadde fast bredde på feltet) */
+html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) div.textbbcode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  column-gap: 10px;
+  align-items: start;
+}
+html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) div.textbbcode > * { grid-column: 1 / -1; }
+html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) div.textbbcode > .textarea { grid-column: 1; width: auto; margin: 0 0 6px; display: block; }
+html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) div.textbbcode > .smilielist { grid-column: 2; grid-row: 2 / span 2; width: auto; margin: 0; }
+html.nbx-on:not(.nbx-forum-vanlig) :is(div.textbbcode, .contentbox.quickreply) textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-height: 140px;
+  padding: 10px 12px;
+  border: 1px solid var(--nbx-f-linje);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+html.nbx-on:not(.nbx-forum-vanlig) :is(div.textbbcode, .contentbox.quickreply) textarea:focus {
+  border-color: var(--nbx-f-aksent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nbx-f-aksent) 18%, transparent);
+}
+/* BBCode-knappene som små knapper */
+html.nbx-on:not(.nbx-forum-vanlig) div.textbbcode .tagButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+html.nbx-on:not(.nbx-forum-vanlig) div.textbbcode .tagButtons :is(input[type="button"], a#moretags) {
+  height: 24px;
+  margin: 0;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 22px;
+  text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+}
+html.nbx-on:not(.nbx-forum-vanlig) div.textbbcode .tagButtons :is(input[type="button"], a#moretags):hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
