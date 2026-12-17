@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Designupgrade",
-  "version": "3.13.7",
+  "version": "3.13.8",
   "description": "Små designjusteringer: plakat og handling fra TMDB, musikk- og spillcover, kortvisning med plakater, mørk modus og mobilvisning.",
   "icons": {
     "16": "icons/icon16.png",
@@ -47,6 +47,7 @@
       ],
       "css": [
         "tema-mork.css", "justeringer.css",
+        "forum.css",
         "plakat.css",
         "liste.css",
         "karusell.css",
@@ -56,6 +57,7 @@
       "js": [
         "justeringer.js",
         "mobil.js",
+        "forum.js",
         "plakat.js",
         "liste.js",
         "karusell.js",
