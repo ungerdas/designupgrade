@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const msg = (text, cls = '') => { $('msg').textContent = text; $('msg').className = cls; };
 
 const box = $('enabled');
-const VALG = { kortStr: 'normal', forumStil: 'nytt' };
+const VALG = { kortStr: 'normal', forumStil: 'nytt', forsideStil: 'nytt' };
 const skjulBokser = [...document.querySelectorAll('input[name="skjulSprak"]')];
 api.storage.local.get({ enabled: true, morktTema: false, morkModus: '', skjulSprak: [], skjulJulekalender: false, skjulKarusell: false, tmdbKey: '', ...VALG }).then((v) => {
   const { enabled, tmdbKey } = v;

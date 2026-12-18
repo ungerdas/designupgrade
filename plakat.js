@@ -647,7 +647,7 @@
       if (tmdb) api.storage.local.set({ ['k:' + tid]: `${tmdb.kind}/${tmdb.id}` }).catch(() => {});
       else api.storage.local.remove('k:' + tid).catch(() => {});
       if (imdb) q.imdb = imdb;
-      if (kind && rel.title) Object.assign(q, { title: rel.title, year: rel.year, kind });
+      if (kind && rel.title) Object.assign(q, { title: rel.title, year: rel.year, kind, språk: NBX.verktøy?.språkFraNavn?.(name) || '' });
       if (q.tmdb || q.imdb || q.title) {
         try { film = await api.runtime.sendMessage({ type: 'film', ...q }); } catch { film = null; }
       }
