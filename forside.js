@@ -6,7 +6,7 @@
 // rekorden under, serverbelastningen en liten måler, avstemningen kompakt, og kunngjøringen et
 // kort som kan skjules til det kommer en ny. Karusellen (karusell.js) står øverst.
 // Boksene flyttes, ikke kopieres, så sidens egne skript (skjul siste foruminnlegg, stemmingen)
-// virker som før, og bokser forsiden ikke kjenner, står i venstre kolonne.
+// virker som før, og bokser forsiden ikke kjenner, står under kolonnene i full bredde.
 // «Forsiden: Vanlig» i popupen gir sidens eget oppsett.
 
 (() => {
@@ -335,7 +335,8 @@
 
     const venstre = lag('div', 'nbx-fs-kol nbx-fs-venstre');
     const høyre = lag('div', 'nbx-fs-kol nbx-fs-hoyre');
-    const forside = lag('div', 'nbx-forside', lag('div', 'nbx-fs-rutenett', venstre, høyre));
+    const bunn = lag('div', 'nbx-fs-bunn'); // bokser forsiden ikke kjenner, i full bredde
+    const forside = lag('div', 'nbx-forside', lag('div', 'nbx-fs-rutenett', venstre, høyre), bunn);
     (bryter || siste || liten).before(forside);
 
     if (siste) {
@@ -364,17 +365,17 @@
     else if (statistikk) venstre.append(annetPanel(statistikk));
     // Ble ikke serverbelastningen en måler i statistikken, står boksen for seg
     if (belastning && (!stat || !belastning.h.classList.contains('nbx-fs-skjult'))) venstre.append(annetPanel(belastning));
-    for (const b of bokser) if (!kjente.includes(b)) venstre.append(annetPanel(b));
+    for (const b of bokser) if (!kjente.includes(b)) bunn.append(annetPanel(b));
     if (kunngjøring) høyre.append(kunngjøringskort(kunngjøring));
     if (avstemning) høyre.append(avstemningspanel(avstemning));
     if (fraskriver) {
       fraskriver.classList.add('nbx-fs-fraskriver');
       forside.append(fraskriver);
     }
-    // Det som er igjen i sidens boks (utenom det som er skjult) flyttes til venstre kolonne
+    // Det som er igjen i sidens boks (utenom det som er skjult) flyttes ned, i full bredde
     for (const e of [...liten.children]) {
       if (e.matches('script, br, .clear, .nbx-fs-skjult')) continue;
-      venstre.append(e);
+      bunn.append(e);
     }
     skjul(liten);
     return true;
