@@ -46,7 +46,6 @@ html.nbx-on .nbx-fs-forum { order: 1; }
 html.nbx-on .nbx-fs-kplass { order: 2; }
 html.nbx-on .nbx-fs-avstemning { order: 3; }
 html.nbx-on .nbx-fs-statistikk { order: 4; }
-html.nbx-on .nbx-fs-annet { order: 5; }
 @container (min-width: 860px) {
   html.nbx-on .nbx-fs-rutenett {
     grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
@@ -59,6 +58,15 @@ html.nbx-on .nbx-fs-annet { order: 5; }
     min-width: 0;
   }
 }
+
+/* Bokser forsiden ikke kjenner, under kolonnene i full bredde */
+html.nbx-on .nbx-fs-bunn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+html.nbx-on .nbx-fs-bunn:empty { display: none; }
 
 /* ---------- Panelene ---------- */
 html.nbx-on .nbx-fs-panel {
@@ -143,7 +151,8 @@ html.nbx-on button.nbx-fs-lenkeknapp {
 }
 
 /* ---------- Siste foruminnlegg ---------- */
-/* Lista har samme stil som i forumet (forum.css), her uten egen ramme og overskriftsrad */
+/* Lista har samme stil som i forumet (forum.css), her uten egen ramme. Overskriftsraden
+   («Emne» og «Siste innlegg») står, så det er tydelig hva tiden og navnet til høyre er. */
 html.nbx-on .nbx-fs-forum > .nbx-fs-innhold { padding: 0; }
 html.nbx-on .nbx-fs-forum #lastposts { width: auto !important; margin: 0 !important; }
 html.nbx-on:not(.nbx-mobil) .nbx-fs-forum table.nbx-emneliste {
@@ -151,8 +160,6 @@ html.nbx-on:not(.nbx-mobil) .nbx-fs-forum table.nbx-emneliste {
   border: 0;
   border-radius: 0;
 }
-html.nbx-on:not(.nbx-mobil) .nbx-fs-forum table.nbx-emneliste tr:has(> th) { display: none; }
-html.nbx-on:not(.nbx-mobil) .nbx-fs-forum table.nbx-emneliste tr:has(> th) + tr > td { border-top-color: transparent !important; }
 html.nbx-on.nbx-mobil .nbx-fs-forum > .nbx-fs-innhold { padding: 8px; }
 
 /* ---------- Kunngjøringen ---------- */
