@@ -100,6 +100,39 @@ async function tmdbDetails(kind, id, key, imdb) {
   };
 }
 
+// Hvilket treff fra tittelsøket som er riktig. TMDB-søket skiller ikke mellom ø og o (eller
+// æ/ae, å/a), og sorterer etter popularitet, så «Bløggerne» (NRK) ga «Bloggerne» (TV 2).
+// Står det æ, ø, å, ä eller ö i releasenavnet, må treffet ha de samme bokstavene; uten dem i
+// releasenavnet godtas begge skrivemåter (releasenavn skrives ofte uten æøå). Lik tittel vinner,
+// så tittel som er lik når æøå skrives om, så tittel som begynner likt; ellers TMDB-rekkefølgen.
+const TITTEL_NORDISK = /[æøåäö]/;
+const tittelEksakt = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '');
+const tittelFoldet = (s) => tittelEksakt(s).replace(/æ/g, 'ae').replace(/[øö]/g, 'o').replace(/[åä]/g, 'a')
+  .normalize('NFD').replace(/\p{M}/gu, '').replace(/oe/g, 'o').replace(/aa/g, 'a');
+function tittelPoeng(tittel, treff) {
+  const qe = tittelEksakt(tittel);
+  const qf = tittelFoldet(tittel);
+  if (!qe) return 0;
+  let poeng = 0;
+  let konflikt = false;
+  for (const navn of [treff.name, treff.original_name, treff.title, treff.original_title]) {
+    if (!navn) continue;
+    const ne = tittelEksakt(navn);
+    const nf = tittelFoldet(navn);
+    if (ne === qe) return 3;
+    if (nf === qf) {
+      if (TITTEL_NORDISK.test(qe)) konflikt = true; // «Bløggerne» mot «Bloggerne»: en annen serie
+      else poeng = Math.max(poeng, 2);
+    } else if (nf && qf && (nf.startsWith(qf) || qf.startsWith(nf))) poeng = Math.max(poeng, 1);
+  }
+  return konflikt && poeng < 2 ? -1 : poeng;
+}
+function velgTittelTreff(tittel, treff) {
+  const vurdert = treff.map((t, i) => ({ t, i, p: tittelPoeng(tittel, t) })).filter((x) => x.p >= 0);
+  vurdert.sort((a, b) => b.p - a.p || a.i - b.i);
+  return vurdert[0]?.t || null;
+}
+
 // Uten IMDb-id (f.eks. norske programmer): søk på tittel (og år) hos TMDB
 async function fromTitle(title, year, kind, key) {
   const params = { query: title, language: 'nb-NO', include_adult: 'false' };
@@ -108,7 +141,7 @@ async function fromTitle(title, year, kind, key) {
   if (kind === 'movie') { path = '/search/movie'; if (year) params.year = year; }
   const res = await tmdb(path, key, params);
   const hits = (res.results || []).filter((r) => !r.media_type || r.media_type === 'tv' || r.media_type === 'movie');
-  const hit = hits[0];
+  const hit = velgTittelTreff(title, hits);
   if (!hit) return null;
   return tmdbDetails(hit.media_type || kind || 'movie', hit.id, key, null);
 }
@@ -132,19 +165,21 @@ async function film(imdb) {
   return data || { imdb, source: 'none' };
 }
 
+// Tittelsøk lagret før treffene ble sjekket mot tittelen (SØK_V) hentes på nytt
+const SØK_V = 2;
 async function filmFromTitle(title, year, kind) {
   const key = await getKey();
   if (!key) return { source: 'nokey' };
   if (!title) return { source: 'none' };
   const cacheKey = 's:' + [kind || '', title.toLowerCase(), year || ''].join('|');
   const cached = (await api.storage.local.get(cacheKey))[cacheKey];
-  if (cached) {
+  if (cached && cached.sv === SØK_V) {
     const age = Date.now() - cached.t;
     if (age < (cached.miss ? MISS_DAYS : KEEP_DAYS) * 864e5 && !gammel(cached)) return cached.data || { source: 'none' };
   }
   let data = null;
   try { data = await fromTitle(title, year, kind, key); } catch { return { source: 'none' }; }
-  await api.storage.local.set({ [cacheKey]: data ? { t: Date.now(), data } : { t: Date.now(), miss: true } });
+  await api.storage.local.set({ [cacheKey]: data ? { t: Date.now(), sv: SØK_V, data } : { t: Date.now(), sv: SØK_V, miss: true } });
   return data || { source: 'none' };
 }
 
