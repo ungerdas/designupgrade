@@ -25,7 +25,7 @@ html.nbx-on.nbx-tema-mork {
 }
 
 /* ---------- Emnelister og forumoversikten ---------- */
-html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) #lastposts { width: auto !important; max-width: 1000px; }
+html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig)[data-nbx-side="forums"] #lastposts { width: auto !important; max-width: 1000px; }
 html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) {
   width: 100%;
   max-width: 1000px;

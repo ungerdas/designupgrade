@@ -4,8 +4,9 @@
 // topten.php), med plakat, bakgrunnsbilde, sjangre og handling fra TMDB.
 // Skånsomt: Topp 50 hentes høyst én gang i timen (og bare av én fane om gangen), og de
 // ferdige lysbildene huskes, så torrentlista vises med én gang. TMDB-oppslagene går via
-// bakgrunnen og huskes der som ellers. Vises bare på selve torrentlista (uten søk, filter
-// eller side 2) og ikke i mobilvisningen, og kan skjules i popupen («Skjul øverst på torrentlista»).
+// bakgrunnen og huskes der som ellers. Vises på selve torrentlista (uten søk, filter eller
+// side 2) og øverst på forsiden når den har det nye oppsettet (forside.js), ikke i
+// mobilvisningen, og kan skjules i popupen («Skjul øverst på torrentlista»).
 
 (() => {
   'use strict';
@@ -15,7 +16,7 @@
   const KILDE = '/topten.php?t=2&sub=snw'; // Topp 50: mest nedlastede den siste uken
   const NØKKEL = 'karusell';
   const LÅS = 'karusellHenter';
-  const V = 1;
+  const V = 2; // 2: tittelsøket velger serien fra riktig land (språket i releasenavnet)
   const FERSK = 36e5; // én time
   const BRUKBAR = 864e5; // eldre lysbilder (opptil et døgn) vises mens nye hentes
   const MAKS = 10;
@@ -27,7 +28,9 @@
   // Bare bilder fra TMDB, i ønsket størrelse
   const tmdbBilde = (url, str) => (TMDB_BILDE.test(url || '') ? url.replace(/\/w\d+\//, `/${str}/`) : '');
   // Ikke i mobilvisningen: på telefonen tar karusellen for mye plass før søket og lista
-  const visesHer = () => NBX.side === 'browse' && !location.search.replace(/^\?/, '') && !document.documentElement.classList.contains('nbx-mobil');
+  const påForsiden = () => NBX.side === 'index';
+  const visesHer = () => !document.documentElement.classList.contains('nbx-mobil')
+    && ((NBX.side === 'browse' && !location.search.replace(/^\?/, '')) || påForsiden());
   const pil = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
   // «S05E18» eller «Sesong 1» fra releasenavnet
@@ -71,10 +74,11 @@
     for (const r of rader) {
       const g = NBX.verktøy.gjettType(r.name);
       if (!g.kind || g.title.length < 2) continue;
-      const k = g.kind + ':' + g.title.toLowerCase();
+      const språk = NBX.verktøy.språkFraNavn?.(r.name) || '';
+      const k = g.kind + ':' + g.title.toLowerCase() + ':' + språk;
       if (sett.has(k)) continue;
       sett.add(k);
-      kandidater.push({ r, q: { title: g.title, year: g.year, kind: g.kind } });
+      kandidater.push({ r, q: { title: g.title, year: g.year, kind: g.kind, språk } });
     }
     const ut = [];
     for (let i = 0; i < kandidater.length && ut.length < MAKS; i += 4) {
@@ -284,14 +288,19 @@
 
   // Karusellen står over søkeboksen, rett under julekalenderen (overskriften til søkeboksen
   // er skjult i panelet, men står fortsatt foran skjemaet). Uten søkeboks: rett over lista.
-  const plassering = (sek) => document.querySelector('#content > h1.searchbox') || listeStart(sek);
+  // På forsiden: rett over det nye oppsettet (forside.js).
+  const plassering = (sek) => (påForsiden()
+    ? document.querySelector('#content > .nbx-forside')
+    : document.querySelector('#content > h1.searchbox') || listeStart(sek));
 
   async function start() {
     if (aktiv || !visesHer() || !NBX.verktøy || document.readyState === 'loading') return;
     if (!document.documentElement.classList.contains('nbx-on')) return;
     const { skjulKarusell, tmdbKey } = await api.storage.local.get({ skjulKarusell: false, tmdbKey: '' });
     if (skjulKarusell || !String(tmdbKey || '').trim() || aktiv) return; // uten TMDB-nøkkel: ingen bilder å vise
-    if (!listeStart(null)) return;
+    // Forsiden: bare når den har fått det nye oppsettet («Forsiden: Nytt» i popupen)
+    if (påForsiden() ? !(await NBX.forsideKlar) : !listeStart(null)) return;
+    if (aktiv) return;
     // Firefox kjører skriptene på nytt i åpne faner når utvidelsen lastes inn på nytt eller
     // oppdateres. Karusellen fra den gamle kopien står da stille, så den fjernes først.
     for (const gammel of document.querySelectorAll('.nbx-karusell')) gammel.remove();
@@ -345,8 +354,8 @@
   });
 
   NBX.liste.push({
-    navn: 'Karusell øverst på torrentlista',
-    sider: ['browse'],
+    navn: 'Karusell øverst på torrentlista og forsiden',
+    sider: ['browse', 'index'],
     kjør() { start().catch((e) => console.warn('[Designupgrade] karusell', e)); },
   });
 })();

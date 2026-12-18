@@ -289,6 +289,9 @@
     });
   }
 
+  // Forsiden (forside.js) bruker samme emneliste for «Siste foruminnlegg»
+  NBX.forumListe = emneliste;
+
   NBX.liste.push(
     {
       navn: 'Forumet: emnelister og forumoversikt',

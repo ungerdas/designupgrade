@@ -198,7 +198,7 @@
   // IMDb-id, ellers (eller i tillegg) tittelsøk hos TMDB. Musikk, lydbøker, spill og podkaster har
   // releasenavnet i q.musikk, q.bok, q.spill og q.podcast (spill også Steam-id lært på torrentsiden).
   function wantPoster(q, thumb) {
-    const k = q.spill ? 'sp|' + (q.spillId || q.spill) : q.musikk ? 'mu|' + q.musikk : q.bok ? 'lb|' + q.bok : q.podcast ? 'pc|' + q.podcast : q.tmdb ? `tm|${q.tmdb.kind}/${q.tmdb.id}` : q.imdb || ['t', q.kind, q.title, q.year].join('|');
+    const k = q.spill ? 'sp|' + (q.spillId || q.spill) : q.musikk ? 'mu|' + q.musikk : q.bok ? 'lb|' + q.bok : q.podcast ? 'pc|' + q.podcast : q.tmdb ? `tm|${q.tmdb.kind}/${q.tmdb.id}` : q.imdb || ['t', q.kind, q.title, q.year, q.språk || ''].join('|');
     if (!posters.waiting.has(k)) posters.waiting.set(k, { q, thumbs: [] });
     posters.waiting.get(k).thumbs.push(thumb);
     pumpPosters();
@@ -296,6 +296,19 @@
       out.push(p);
     }
     return { title: out.join(' '), year, ep };
+  }
+
+  // Hvilket språk releasen er laget for (NORWEGiAN eller NRK → norsk, DANiSH → dansk osv.).
+  // Sendes med tittelsøket, så TMDB-serien fra riktig land velges når flere har samme navn
+  // (f.eks. den norske og den danske «24 stjerners julekalender»). NORDiC gir ingen hint.
+  function språkFraNavn(navn) {
+    const deler = String(navn || '').toUpperCase().split(/[.\s_-]+/);
+    const har = (...ord) => ord.some((o) => deler.includes(o));
+    if (har('NORWEGIAN', 'NORSK', 'NRK', 'TVNORGE')) return 'no';
+    if (har('DANISH', 'DANSK', 'DRTV')) return 'da';
+    if (har('SWEDISH', 'SVENSK', 'SVT', 'SVTPLAY')) return 'sv';
+    if (har('FINNISH', 'YLE')) return 'fi';
+    return '';
   }
 
   // ---------- Lesing av en tabellrad ----------
@@ -779,7 +792,7 @@
       const kind = /^tv$/i.test(cat) || n.ep ? 'tv' : /^film/i.test(cat) ? 'movie' : '';
       const q = {};
       if (imdb && !alternativ) q.imdb = imdb;
-      if (kind && n.title.length > 1 && !alternativ) Object.assign(q, { title: n.title, year: n.year, kind });
+      if (kind && n.title.length > 1 && !alternativ) Object.assign(q, { title: n.title, year: n.year, kind, språk: språkFraNavn(navn) });
       // Musikk: cover og albuminfo slås opp fra releasenavnet (bakgrunnen tolker det)
       if (/^musikk$/i.test(cat) && !erOnske && !alternativ) q.musikk = a.getAttribute('title') || a.textContent.trim();
       // Lydbøker og e-bøker: omslag og omtale fra Nasjonalbiblioteket
@@ -906,7 +919,7 @@
       rank: celle(c.rank),
       kind: t.kind,
       res: (name.match(/(?:^|[.\s_-])(\d{3,4}p)(?=[.\s_-]|$)/i) || [])[1] || '',
-      q: t.kind && t.title.length > 1 ? { title: t.title, year: t.year, kind: t.kind } : {},
+      q: t.kind && t.title.length > 1 ? { title: t.title, year: t.year, kind: t.kind, språk: språkFraNavn(name) } : {},
       done: tallFra(c.times_completed),
       data: celle(c.data),
       seed: tallFra(c.seeders),
@@ -1103,5 +1116,5 @@
   });
 
   // Felles hjelpere for andre filer (karusell.js), så de ikke må kopieres
-  NBX.verktøy = { esc, settHtml, lesSide, ikon, gjettType, seedNivå };
+  NBX.verktøy = { esc, settHtml, lesSide, ikon, gjettType, seedNivå, språkFraNavn };
 })();

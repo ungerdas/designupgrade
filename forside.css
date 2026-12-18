@@ -1,0 +1,352 @@
+/* Designupgrade — forsiden (forside.js)
+   To kolonner når det er plass (siste foruminnlegg og statistikken til venstre, kunngjøringen
+   og avstemningen til høyre), ellers under hverandre. Panelene har samme kort-stil som
+   forumoversikten (variablene --nbx-f-* fra forum.css følger temaet). «Forsiden: Vanlig» i
+   popupen: forside.js bygger ikke om, og ingenting her gjelder. */
+
+/* Mens forsiden bygges om, er innholdet usynlig, så det gamle oppsettet ikke blinker forbi
+   (forside.js viser det uansett etter 2,5 sekunder) */
+html.nbx-on.nbx-forside-ny:not(.nbx-forside-klar) #content { opacity: 0; }
+html.nbx-on.nbx-forside-ny #content { transition: opacity .12s ease-out; }
+
+html.nbx-on .nbx-fs-skjult { display: none !important; }
+html.nbx-on .nbx-forside [hidden] { display: none !important; }
+
+html.nbx-on {
+  --nbx-fs-gronn: #2e9e57;
+  --nbx-fs-gul: #d9a400;
+  --nbx-fs-rod: #d9443b;
+  --nbx-fs-knapptekst: #fff;
+}
+html.nbx-on.nbx-tema-mork {
+  --nbx-fs-gronn: var(--accent-green, #3ecf6a);
+  --nbx-fs-gul: var(--accent-yellow, #f5c542);
+  --nbx-fs-rod: var(--accent-red, #ff4e4e);
+}
+html.nbx-on.nbx-tema-mork.nbx-tema-morkere { --nbx-fs-knapptekst: #0b0b0c; } /* aksenten er nesten hvit */
+
+/* ---------- Rutenettet ---------- */
+html.nbx-on .nbx-forside {
+  container-type: inline-size;
+  box-sizing: border-box;
+  max-width: 1150px;
+  margin: 12px auto 0;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+html.nbx-on .nbx-fs-rutenett {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+/* Én kolonne (smalt vindu, mobil): boksene i samme rekkefølge som på siden selv */
+html.nbx-on .nbx-fs-kol { display: contents; }
+html.nbx-on .nbx-fs-forum { order: 1; }
+html.nbx-on .nbx-fs-kplass { order: 2; }
+html.nbx-on .nbx-fs-avstemning { order: 3; }
+html.nbx-on .nbx-fs-statistikk { order: 4; }
+html.nbx-on .nbx-fs-annet { order: 5; }
+@container (min-width: 860px) {
+  html.nbx-on .nbx-fs-rutenett {
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+    align-items: start;
+  }
+  html.nbx-on .nbx-fs-kol {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+}
+
+/* ---------- Panelene ---------- */
+html.nbx-on .nbx-fs-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 10px;
+  background: var(--nbx-f-kort);
+  overflow: hidden;
+}
+html.nbx-on .nbx-fs-hode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid var(--nbx-f-skille);
+}
+html.nbx-on .nbx-fs-tittel,
+html.nbx-on .nbx-fs-hode > h1 {
+  all: unset;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+html.nbx-on .nbx-fs-innhold { padding: 12px 14px; }
+/* Sidens egne bokser inne i panelene: uten egen ramme, bakgrunn og fast bredde */
+html.nbx-on .nbx-fs-innhold > .contentbox,
+html.nbx-on .nbx-fs-innhold .smallmessagebox {
+  width: auto !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+html.nbx-on .nbx-forside .nbx-fskille { margin: 0 6px; opacity: .5; }
+
+/* Lenker og knapper til høyre i hodet */
+html.nbx-on a.nbx-fs-hodelenke,
+html.nbx-on .nbx-fs-hodelenker {
+  flex: none;
+  font-size: 11px;
+  opacity: .75;
+}
+html.nbx-on a.nbx-fs-hodelenke { text-decoration: none; }
+html.nbx-on a.nbx-fs-hodelenke:hover { opacity: 1; text-decoration: underline; }
+html.nbx-on button.nbx-fs-lukk {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 24px;
+  text-align: center;
+  opacity: .55;
+  cursor: pointer;
+}
+html.nbx-on button.nbx-fs-lukk:hover { opacity: 1; background: var(--nbx-f-hover); }
+html.nbx-on button.nbx-fs-lenkeknapp {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Siste foruminnlegg ---------- */
+/* Lista har samme stil som i forumet (forum.css), her uten egen ramme og overskriftsrad */
+html.nbx-on .nbx-fs-forum > .nbx-fs-innhold { padding: 0; }
+html.nbx-on .nbx-fs-forum #lastposts { width: auto !important; margin: 0 !important; }
+html.nbx-on:not(.nbx-mobil) .nbx-fs-forum table.nbx-emneliste {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+html.nbx-on:not(.nbx-mobil) .nbx-fs-forum table.nbx-emneliste tr:has(> th) { display: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fs-forum table.nbx-emneliste tr:has(> th) + tr > td { border-top-color: transparent !important; }
+html.nbx-on.nbx-mobil .nbx-fs-forum > .nbx-fs-innhold { padding: 8px; }
+
+/* ---------- Kunngjøringen ---------- */
+html.nbx-on a.nbx-fs-ktittel {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+html.nbx-on a.nbx-fs-ktittel:hover { text-decoration: underline; }
+html.nbx-on .nbx-fs-kmeta { margin-top: 2px; font-size: 11px; opacity: .65; }
+html.nbx-on .nbx-fs-innhold > .contentbox.nbx-fs-ktekst {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+html.nbx-on .nbx-fs-kskjult { padding: 0 4px; font-size: 11px; opacity: .6; }
+
+/* ---------- Statistikken ---------- */
+html.nbx-on .nbx-fs-tall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+html.nbx-on .nbx-fs-tallkort {
+  min-width: 0;
+  padding: 8px 10px 7px;
+  border: 1px solid var(--nbx-f-skille);
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+html.nbx-on .nbx-fs-tnavn { font-size: 10.5px; line-height: 1.25; opacity: .7; }
+html.nbx-on .nbx-fs-tverdi {
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-fs-tenhet { margin-left: 3px; font-size: 11px; font-weight: 600; opacity: .7; }
+html.nbx-on .nbx-fs-trekord { margin-top: 2px; font-size: 10px; line-height: 1.3; }
+html.nbx-on :is(.nbx-fs-trekord, .nbx-fs-rrekord) > span { opacity: .6; }
+html.nbx-on :is(.nbx-fs-trekord, .nbx-fs-rrekord) > span.nbx-fs-nyrekord {
+  color: var(--nbx-f-aksent);
+  font-weight: 700;
+  opacity: 1;
+}
+
+/* Serverbelastningen */
+html.nbx-on .nbx-fs-maler { margin-top: 10px; }
+html.nbx-on .nbx-fs-mtopp { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; }
+html.nbx-on .nbx-fs-mtopp > span { opacity: .7; }
+html.nbx-on .nbx-fs-mspor {
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+html.nbx-on .nbx-fs-mfyll { height: 100%; border-radius: 3px; background: var(--nbx-fs-gronn); }
+html.nbx-on .nbx-fs-maler-middels .nbx-fs-mfyll { background: var(--nbx-fs-gul); }
+html.nbx-on .nbx-fs-maler-hoy .nbx-fs-mfyll { background: var(--nbx-fs-rod); }
+
+/* «All statistikk» */
+html.nbx-on details.nbx-fs-mer {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--nbx-f-skille);
+}
+html.nbx-on details.nbx-fs-mer > summary {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: .8;
+  cursor: pointer;
+}
+html.nbx-on details.nbx-fs-mer > summary:hover { opacity: 1; }
+html.nbx-on .nbx-fs-rader {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: 24px;
+  margin-top: 6px;
+}
+html.nbx-on .nbx-fs-rad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 7%, transparent);
+}
+html.nbx-on .nbx-fs-rnavn { opacity: .8; }
+html.nbx-on .nbx-fs-rverdi { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+html.nbx-on .nbx-fs-rrekord { grid-column: 1 / -1; font-size: 10px; }
+html.nbx-on .nbx-fs-statfot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 10px;
+  font-size: 11px;
+}
+html.nbx-on .nbx-fs-oppdatert { opacity: .5; }
+
+/* ---------- Avstemningen ---------- */
+html.nbx-on .nbx-fs-avstemning :is(form, .smallmessagebox) > h1 {
+  all: unset;
+  display: block;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+html.nbx-on .nbx-poll-valg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+html.nbx-on label.nbx-poll-svar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--nbx-f-skille);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+html.nbx-on label.nbx-poll-svar:hover { background: var(--nbx-f-hover); }
+html.nbx-on label.nbx-poll-svar:has(input:checked) {
+  border-color: var(--nbx-f-aksent);
+  background: color-mix(in srgb, var(--nbx-f-aksent) 14%, transparent);
+}
+html.nbx-on label.nbx-poll-svar input { flex: none; margin: 0; accent-color: var(--nbx-f-aksent); }
+html.nbx-on label.nbx-poll-svar.nbx-poll-blank { grid-column: 1 / -1; }
+html.nbx-on label.nbx-poll-svar.nbx-poll-blank .nbx-poll-tekst { opacity: .75; }
+html.nbx-on .nbx-fs-avstemning .center { text-align: left; }
+html.nbx-on input.nbx-poll-stem {
+  height: auto;
+  margin: 0;
+  padding: 6px 20px;
+  border: 1px solid var(--nbx-f-aksent);
+  border-radius: 999px;
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-fs-knapptekst);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+html.nbx-on input.nbx-poll-stem:hover { filter: brightness(1.1); }
+html.nbx-on .nbx-poll-lenker { margin-top: 10px; font-size: 11px; opacity: .8; }
+
+/* Resultatene: navnet over stolpen, prosent og stemmer til høyre, det ledende svaret uthevet */
+html.nbx-on .nbx-fs-avstemning table.poll,
+html.nbx-on .nbx-fs-avstemning table.poll tbody { display: block; width: auto !important; }
+html.nbx-on .nbx-fs-avstemning table.poll tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 4px 0;
+}
+html.nbx-on .nbx-fs-avstemning table.poll td {
+  display: block;
+  width: auto !important;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  white-space: normal !important;
+}
+html.nbx-on .nbx-fs-avstemning table.poll td:nth-child(1) { grid-column: 1 / -1; margin-bottom: 2px; }
+html.nbx-on .nbx-fs-avstemning table.poll td:nth-child(2) > div {
+  min-width: 2px;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--nbx-f-aksent) 45%, transparent);
+}
+html.nbx-on .nbx-fs-avstemning table.poll td:nth-child(3) { font-weight: 700; font-variant-numeric: tabular-nums; }
+html.nbx-on .nbx-fs-avstemning table.poll td:nth-child(4) { font-size: 10.5px; opacity: .6; white-space: nowrap !important; }
+html.nbx-on .nbx-fs-avstemning table.poll tr.nbx-poll-leder td:nth-child(1) { font-weight: 700; }
+html.nbx-on .nbx-fs-avstemning table.poll tr.nbx-poll-leder td:nth-child(2) > div { background: var(--nbx-f-aksent); }
+
+/* ---------- Rettighetsfraskriveren ---------- */
+html.nbx-on .nbx-forside > p.nbx-fs-fraskriver {
+  max-width: 780px;
+  margin: 18px auto 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+  opacity: .5;
+}
