@@ -595,6 +595,11 @@ html:where(.nbx-on.nbx-tema-mork),
 :where(html.nbx-on.nbx-tema-mork) table.listTable {
   width: 100%;
 }
+/* Skjemaer som siden selv midtstiller (style="margin:0 auto"), f.eks. for å redigere et
+   ønske, står like brede som innholdet, som i lys modus, ikke over hele bredden */
+:where(html.nbx-on.nbx-tema-mork) form > table.listTable:is([style*="margin:0 auto"], [style*="margin: 0 auto"]) {
+  width: auto;
+}
 
 :where(html.nbx-on.nbx-tema-mork) table.stats th,
 :where(html.nbx-on.nbx-tema-mork) table.supportinfo th,
