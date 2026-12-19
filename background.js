@@ -1857,6 +1857,7 @@ async function ryddGammelt(forrige) {
 // --- UTVIKLING START (fjernes i publisert utgave) ---
 // Automatisk omlasting fra mappen
 const BUILD_URL = api.runtime.getURL('build.txt');
+const FANER_PÅ_NYTT = 'nbxFanerPaNytt';
 
 async function readBuild() {
   try {
@@ -1872,8 +1873,36 @@ async function checkForUpdate() {
   if (!onDisk) return;
   const { loadedBuild } = await api.storage.session.get('loadedBuild');
   if (!loadedBuild) await api.storage.session.set({ loadedBuild: onDisk });
-  else if (loadedBuild !== onDisk) api.runtime.reload();
+  else if (loadedBuild !== onDisk) {
+    await api.storage.local.set({ [FANER_PÅ_NYTT]: Date.now() }).catch(() => {});
+    api.runtime.reload();
+  }
 }
+
+// Etter en slik omlasting lastes åpne faner på siden inn på nytt uten hurtigbuffer, så ny kode
+// og ny stil kommer med sammen (ellers kunne fanen få nytt skript med gammel stil). Faner der
+// du har skrevet noe i et tekstfelt, får være. Krever tillatelsen «scripting» (bare i PEAG).
+async function lastFanerPåNytt() {
+  const v = await api.storage.local.get(FANER_PÅ_NYTT).catch(() => ({}));
+  const da = v[FANER_PÅ_NYTT];
+  if (!da) return;
+  await api.storage.local.remove(FANER_PÅ_NYTT).catch(() => {});
+  if (Date.now() - da > 60e3 || !api.scripting?.executeScript) return;
+  const faner = await api.tabs.query({ url: ['https://norbits.net/*', 'https://www.norbits.net/*'] }).catch(() => []);
+  for (const fane of faner) {
+    let skrevet = false;
+    try {
+      const [svar] = await api.scripting.executeScript({
+        target: { tabId: fane.id },
+        func: () => [...document.querySelectorAll('textarea, input[type="text"], input[type="search"], input:not([type])')]
+          .some((e) => e.value.trim() !== '' && e.value !== e.defaultValue),
+      });
+      skrevet = !!svar?.result;
+    } catch { /* fanen svarer ikke (f.eks. en feilside): last den på nytt */ }
+    if (!skrevet) api.tabs.reload(fane.id, { bypassCache: true }).catch(() => {});
+  }
+}
+lastFanerPåNytt();
 
 api.alarms.create('nbx-update-check', { periodInMinutes: 0.5 });
 api.alarms.onAlarm.addListener((alarm) => {

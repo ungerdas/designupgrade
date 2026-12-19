@@ -330,14 +330,15 @@
     },
 
     {
-      navn: 'Ryddig innleggshode i forumet',
+      navn: 'Ryddig innleggshode i forumet og kommentarene',
       // Etter navn og dato står handlingene som «- [Siter] - [Liker] - [Rediger] …». Klammene og
       // strekene tas bort, og lenkene blir små knapper til høyre (justeringer.css). Lenkene blir
       // liggende rett under overskriften, for forumets eget skript finner innlegget via forelderen
       // (Liker: parent().attr('id'), Slett og Skjul: parent().children('input.delbox')).
       // Navn, gruppe og dato samles i én blokk til venstre, og «TS» (trådstarter) blir et merke.
+      // Det samme gjelder kommentarene på torrentsiden og i «Siste kommentarer» (kommentarer.js).
       kjør() {
-        const hoder = document.querySelectorAll('.forumposts > h1.comment:not(.nbx-innleggshode)');
+        const hoder = document.querySelectorAll('.forumposts > h1.comment:not(.nbx-innleggshode), .comments h1.comment:not(.nbx-innleggshode)');
         // «Liker»-tallet står som « - 4 liker dette» (på egne innlegg uten «Liker»-knappen
         // foran). Streken tas bort, også når forumet skriver tallet på nytt etter et klikk.
         const likere = (h) => {
@@ -356,7 +357,9 @@
           for (const n of [...h.childNodes]) {
             if (n.nodeType === Node.ELEMENT_NODE && n.matches('a[href="#top"], input.delbox')) continue;
             if (!handlinger) {
-              const i = erTekst(n) ? n.nodeValue.search(/\s*-?\s*\[/) : -1;
+              // Handlingene begynner med en tekst som slutter på «[» rett før en lenke. Klammer
+              // tidligere i teksten hører til gruppen, f.eks. «([VVIP] [Uploader])».
+              const i = erTekst(n) && n.nextSibling?.nodeType === Node.ELEMENT_NODE ? n.nodeValue.search(/\s*-?\s*\[\s*$/) : -1;
               if (i < 0) { meta.append(n); continue; }
               // Teksten før første klamme hører til navn og dato
               handlinger = true;

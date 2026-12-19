@@ -26,7 +26,7 @@ html.nbx-on a#notification_popup {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
-/* Innleggshodet i forumet (justeringer.js: «Ryddig innleggshode»): navn, gruppe
+/* Innleggshodet i forumet og kommentarene (justeringer.js: «Ryddig innleggshode»): navn, gruppe
    og dato til venstre, handlingene (Siter, Liker, Rediger …) som små knapper til
    høyre, uten klammer og streker. Avkrysningsboksen og «Top» står helt til høyre. */
 html.nbx-on h1.comment.nbx-innleggshode {

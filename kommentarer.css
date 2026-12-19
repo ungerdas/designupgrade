@@ -1,0 +1,87 @@
+/* Designupgrade — kommentarer (kommentarer.js)
+   ---------------------------------------------------------------
+   Kommentarer uten brukerinfo (torrentsiden og «Siste kommentarer»): bildet står lite i
+   hodet, foran navnet, og den tomme raden over teksten er borte. Nummeret står
+   dempet bakerst. I «Siste kommentarer» er hver kommentar et kort med torrenten øverst,
+   i samme stil som kortene i forumet (variablene --nbx-f-* fra forum.css). */
+
+/* ---------- Hodet ---------- */
+html.nbx-on h1.comment .nbx-hodebilde { flex: none; }
+html.nbx-on h1.comment img.nbx-hodebilde {
+  display: inline-block;
+  width: 26px !important;
+  height: 26px !important;
+  margin: -5px 8px -5px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  object-fit: cover;
+  vertical-align: middle;
+}
+html.nbx-on h1.comment a.nbx-knr {
+  margin-left: 3px;
+  font-size: 10px;
+  opacity: .55;
+  text-decoration: none;
+}
+html.nbx-on h1.comment a.nbx-knr:hover { opacity: 1; text-decoration: underline; }
+
+/* ---------- Uten brukerinfo: bare teksten ---------- */
+html.nbx-on .wrapcomment.nbx-uten-info > div.avatar { display: none !important; }
+html.nbx-on .wrapcomment.nbx-uten-info { padding: 0 !important; }
+html.nbx-on .wrapcomment.nbx-uten-info > div.comment {
+  float: none;
+  height: auto !important;
+  margin-left: 0 !important;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+/* Hodet i samme størrelse i lys og mørk modus (siden har 8pt i lys) */
+html.nbx-on:is([data-nbx-side="details"], [data-nbx-side="lastcomments"]) .comments h1.comment.nbx-innleggshode { font-size: 12px; }
+
+/* ---------- Siste kommentarer ---------- */
+html.nbx-on .contentbox.comments.nbx-kliste {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 960px);
+  margin-left: auto;
+  margin-right: auto;
+}
+html.nbx-on .nbx-kliste > .nbx-kkort {
+  padding: 12px 16px 14px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 10px;
+  background: var(--nbx-f-kort);
+}
+html.nbx-on .nbx-kkort > h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+html.nbx-on .nbx-kkort > h3 a { text-decoration: none; }
+html.nbx-on .nbx-kkort > h3 a:hover { text-decoration: underline; }
+html.nbx-on .nbx-kkort > h1.comment {
+  margin: 0;
+  padding: 4px 0;
+  background: none;
+}
+/* Flere kommentarer på samme torrent: en tynn strek mellom */
+html.nbx-on .nbx-kkort > .wrapcomment + h1.comment {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--nbx-f-skille);
+}
+/* Teksten står under navnet (bildet er 26 px pluss 8 px luft) */
+html.nbx-on .nbx-kkort > .wrapcomment.nbx-uten-info {
+  box-sizing: border-box;
+  width: auto;
+  margin-left: 34px;
+  overflow: hidden;
+  border: 1px solid var(--nbx-f-skille);
+  border-radius: 8px;
+}

@@ -1,0 +1,99 @@
+// Designupgrade — kommentarer
+// ---------------------------------------------------------------
+// Kommentarene på torrentsiden og i «Siste kommentarer» (lastcomments.php). De har bare et
+// bilde og ingen brukerinfo under det, så på PC (det lave oppsettet i justeringer.css) ble
+// raden over teksten nesten tom. Her står bildet lite i hodet, foran navnet, og raden er
+// borte. Hodet blir «bilde, navn, (klasse), tid, #nummer», med tiden som «i dag kl. 09:41»
+// (hele tidspunktet når du holder over). Knappene (Rediger, Rapporter …) ryddes av «Ryddig
+// innleggshode» i justeringer.js, som kjører før denne fila.
+// I «Siste kommentarer» blir hver kommentar et kort med torrenten øverst, og kommentarer
+// på samme torrent rett etter hverandre samles i ett kort.
+
+(() => {
+  'use strict';
+  const NBX = (globalThis.NBX = globalThis.NBX || { liste: [] });
+
+  const MND = ['jan.', 'feb.', 'mar.', 'apr.', 'mai', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'des.'];
+  const to = (n) => String(n).padStart(2, '0');
+
+  // «2026-12-18 09:41:36» → «i dag kl. 09:41», «i går kl. 22:10», «30. apr. kl. 17:22» (i år)
+  // eller «30. apr. 2025». Siden viser norsk tid, som nettleseren.
+  function tidTekst(d, nå = new Date()) {
+    const døgn = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const dager = Math.round((døgn(nå) - døgn(d)) / 864e5);
+    const kl = `kl. ${to(d.getHours())}:${to(d.getMinutes())}`;
+    const dato = `${d.getDate()}. ${MND[d.getMonth()]}`;
+    if (dager <= 0) return `i dag ${kl}`;
+    if (dager === 1) return `i går ${kl}`;
+    if (d.getFullYear() === nå.getFullYear()) return `${dato} ${kl}`;
+    return `${dato} ${d.getFullYear()}`;
+  }
+  NBX.tidTekst = tidTekst; // brukes også av andre filer
+
+  // Hodet: bildet foran navnet, «#479709 av» blir et dempet nummer bakerst, og tiden kortere
+  function ryddHode(h, bilde) {
+    const meta = h.querySelector(':scope > .nbx-innlegg-meta');
+    if (!meta) return;
+    if (bilde) meta.prepend(bilde);
+    const nr = meta.querySelector(':scope > a[href*="comm="]');
+    if (nr) {
+      const av = nr.nextSibling;
+      if (av?.nodeType === Node.TEXT_NODE && /^\s*av\s*$/.test(av.nodeValue)) av.remove();
+      nr.classList.add('nbx-knr');
+      nr.title = 'Lenke til kommentaren';
+      meta.append(' ', nr);
+    }
+    const tid = meta.querySelector(':scope > .nbx-innlegg-tid');
+    const m = tid?.textContent.match(/(\d{4})-(\d\d)-(\d\d)\s+(\d\d):(\d\d)(?::(\d\d))?/);
+    if (m) {
+      tid.title = m[0];
+      tid.textContent = tidTekst(new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)));
+    }
+  }
+
+  function kommentarer() {
+    for (const w of document.querySelectorAll('.comments .wrapcomment:not(.nbx-kommentar)')) {
+      w.classList.add('nbx-kommentar');
+      const h = w.previousElementSibling;
+      if (!h?.matches('h1.comment.nbx-innleggshode')) continue;
+      const avatar = w.querySelector(':scope > div.avatar');
+      const bilde = avatar?.querySelector('img.avatar') || null;
+      const lenke = bilde?.parentElement?.matches('a') && bilde.parentElement.parentElement === avatar ? bilde.parentElement : null;
+      // Bare bildet (eventuelt i en lenke) og ingen brukerinfo: bildet flyttes til hodet
+      const bareBilde = avatar && [...avatar.children].every((e) => e === bilde || e === lenke || e.nodeName === 'BR');
+      if (!bareBilde) {
+        ryddHode(h, null);
+        continue;
+      }
+      w.classList.add('nbx-uten-info');
+      bilde?.classList.add('nbx-hodebilde');
+      ryddHode(h, lenke || bilde);
+    }
+  }
+
+  // «Siste kommentarer»: hver kommentar (div.flexi med torrenten, hodet og teksten) blir et kort
+  function kort() {
+    const boks = document.querySelector('#content > .contentbox.comments');
+    if (!boks || boks.classList.contains('nbx-kliste')) return;
+    boks.classList.add('nbx-kliste');
+    let forrige = null;
+    let forrigeId = '';
+    for (const f of boks.querySelectorAll(':scope > div.flexi')) {
+      const href = f.querySelector(':scope > h3 a[href*="details.php?id="]')?.getAttribute('href') || '';
+      const id = (href.match(/[?&]id=(\d+)/) || [])[1] || '';
+      if (forrige && id && id === forrigeId) { // samme torrent som kortet over: kommentaren flyttes dit
+        forrige.append(...[...f.children].filter((e) => e.nodeName !== 'H3'));
+        f.remove();
+        continue;
+      }
+      f.classList.add('nbx-kkort');
+      forrige = f;
+      forrigeId = id;
+    }
+  }
+
+  NBX.liste.push(
+    { navn: 'Siste kommentarer som kort', sider: ['lastcomments'], kjør: kort },
+    { navn: 'Kommentarer: bildet i hodet, kortere tid', sider: ['details', 'lastcomments'], kjør: kommentarer },
+  );
+})();
