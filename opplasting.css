@@ -1,0 +1,62 @@
+/* Designupgrade — opplastingssiden (upload.php, opplasting.js)
+   ---------------------------------------------------------------
+   Sjekken av releasenavnet (små merker under «Torrent navn») og knappen «Lag beskrivelse».
+   Fargene følger temaet (variablene --nbx-f-* fra forum.css). */
+
+html.nbx-on .nbx-op-sjekk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 5px 0 2px;
+}
+html.nbx-on .nbx-op-sjekk[hidden] { display: none; }
+html.nbx-on .nbx-op-sjekk > span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+  cursor: default;
+}
+html.nbx-on .nbx-op-ok { background: rgba(46, 160, 67, .14); color: #1f7a33; }
+html.nbx-on .nbx-op-feil { background: rgba(219, 136, 0, .18); color: #9a5c00; font-weight: 600; }
+html.nbx-on .nbx-op-tips { background: rgba(61, 124, 201, .14); color: #2c5d99; }
+html.nbx-on.nbx-tema-mork .nbx-op-ok { color: var(--accent-green); }
+html.nbx-on.nbx-tema-mork .nbx-op-feil { color: var(--accent-yellow); }
+html.nbx-on.nbx-tema-mork .nbx-op-tips { background: rgba(127, 127, 127, .16); color: var(--text); }
+
+html.nbx-on .nbx-op-verktoy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+html.nbx-on .tagButtons > button.nbx-op-lag { margin-left: 8px; vertical-align: middle; }
+html.nbx-on .tagButtons > .nbx-op-status { margin-left: 8px; vertical-align: middle; }
+html.nbx-on button.nbx-op-lag {
+  padding: 4px 14px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.nbx-on button.nbx-op-lag:hover { background: var(--nbx-f-kort-hover); }
+html.nbx-on button.nbx-op-lag:disabled { opacity: .6; cursor: progress; }
+html.nbx-on .nbx-op-status { font-size: 11px; opacity: .75; }
+
+/* IMDb-lenken: feltet var bare 20 tegn bredt */
+html.nbx-on form[action*="takeupload"] input[name="infourl"] {
+  box-sizing: border-box;
+  width: min(100%, 420px);
+}
+/* Mørk modus gjør hjelpeteksten i skjemaer til egne linjer (table.vtable td > span), så
+   «Vennligst bruk beskrivende navn.» brøt merknaden under «Torrent navn» i tre linjer */
+html.nbx-on.nbx-tema-mork form[action*="takeupload"] table.vtable td > input[name="name"] ~ span[style*="font-weight"] {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}

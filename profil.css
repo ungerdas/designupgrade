@@ -1,0 +1,49 @@
+/* Designupgrade — profilsiden (userdetails.php, profil.js)
+   ---------------------------------------------------------------
+   De viktigste tallene som små kort over tabellen, i samme stil som statistikken på
+   forsiden (forside.css). Kortene er så brede som innholdet og deler resten av plassen,
+   så alle står på én rad når det er plass. Fargene følger temaet (--nbx-f-* fra forum.css). */
+
+html.nbx-on .nbx-pr-tall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  text-align: left;
+}
+html.nbx-on .nbx-pr-kort {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px 7px;
+  border: 1px solid var(--nbx-f-skille);
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+html.nbx-on .nbx-pr-navn {
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.25;
+  opacity: .7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-pr-verdi {
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-pr-verdi > span.ratio { font-weight: 700; }
+html.nbx-on .nbx-pr-under {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.3;
+  opacity: .6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
