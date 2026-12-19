@@ -1,0 +1,309 @@
+/* Designupgrade — staff.php, support.php og tools.php (stabsverktoy.js)
+   ---------------------------------------------------------------
+   Fargene følger temaet (variablene --nbx-f-* fra forum.css, og tema-mork.css i mørk modus). */
+
+/* Tekst på aksentfargen: i «Enda mørkere» er aksenten nesten hvit */
+html.nbx-on { --nbx-sv-knapptekst: #fff; }
+html.nbx-on.nbx-tema-mork.nbx-tema-morkere { --nbx-sv-knapptekst: #0b0b0c; }
+
+/* Elementer som skjules med søkefeltene */
+html.nbx-on :is(li.nbx-person, ul.nbx-personer, a.nbx-sv-verktoy, section.nbx-sv-gruppe, button.nbx-sv-visalle, h3, tr)[hidden] {
+  display: none !important;
+}
+
+/* ---------- Søkefeltene ---------- */
+html.nbx-on input.nbx-sv-sok {
+  box-sizing: border-box;
+  width: min(100%, 320px);
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  outline: none;
+}
+html.nbx-on input.nbx-sv-sok:focus { border-color: var(--nbx-f-aksent); }
+html.nbx-on.nbx-tema-mork input.nbx-sv-sok { background: var(--bg-input); color: var(--text); }
+
+/* ---------- staff.php: verktøyene ----------
+   Gruppene står i spalter (de fyller spaltene jevnt, uten hull mellom radene), hver gruppe
+   er ett kort med ett verktøy per linje. Beskrivelsen står når du holder over. */
+html.nbx-on .nbx-sv { padding: 2px 2px 0; }
+html.nbx-on .nbx-sv input.nbx-sv-sok { margin-bottom: 10px; }
+html.nbx-on .nbx-sv-rutenett {
+  column-width: 200px;
+  column-gap: 16px;
+}
+html.nbx-on section.nbx-sv-gruppe {
+  break-inside: avoid;
+  margin: 0 0 12px;
+}
+html.nbx-on .nbx-sv-gruppe > h4 {
+  margin: 0 0 4px 2px;
+  font-size: 10px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  opacity: .65;
+}
+html.nbx-on .nbx-sv-lenker {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 8px;
+  background: var(--nbx-f-kort);
+}
+html.nbx-on a.nbx-sv-verktoy {
+  display: block;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+html.nbx-on a.nbx-sv-verktoy:not([hidden]) ~ a.nbx-sv-verktoy { border-top: 1px solid var(--nbx-f-skille); }
+html.nbx-on a.nbx-sv-verktoy:hover {
+  background: var(--nbx-f-kort-hover);
+  text-decoration: none;
+}
+
+/* ---------- staff.php: personlistene ---------- */
+html.nbx-on .nbx-sv-antall {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+  vertical-align: 1px;
+}
+html.nbx-on .contentbox:not(.nbx-sv-filtrert) ul.nbx-sv-lang > li.nbx-person:nth-child(n+41) { display: none; }
+html.nbx-on button.nbx-sv-visalle {
+  margin: 0 0 14px;
+  padding: 4px 12px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  color: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+html.nbx-on button.nbx-sv-visalle:hover { background: var(--nbx-f-kort-hover); }
+
+/* ---------- staff.php: avansert brukersøk ---------- */
+html.nbx-on details.nbx-sv-brukersok {
+  box-sizing: border-box;
+  max-width: 1000px; /* like bred som boksene rundt */
+  margin: 0 auto 4px;
+  text-align: left;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 10px;
+  background: var(--nbx-f-kort);
+}
+html.nbx-on details.nbx-sv-brukersok > summary {
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.nbx-on .nbx-sv-brukersok-innhold {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 2px 14px 14px;
+}
+/* Feltene (stabsverktoy.js: brukersøkFelter) */
+html.nbx-on .nbx-sv-felter {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px 16px;
+}
+html.nbx-on .nbx-sv-felt {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+html.nbx-on .nbx-sv-etikett {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: .7;
+}
+html.nbx-on .nbx-sv-kontroller {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+html.nbx-on .nbx-sv-kontroller > input[type="text"] {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+html.nbx-on .nbx-sv-kontroller > select {
+  flex: none;
+  max-width: 100%;
+  margin: 0;
+}
+html.nbx-on .nbx-sv-kontroller > :where(input[type="text"], select) { height: 28px; }
+/* Mørk modus: som temaets felt i skjemaer (table.vtable), siden tabellen er borte.
+   :where() gjør at regelen for select under (pil og plass til den) vinner. */
+html.nbx-on.nbx-tema-mork .nbx-sv-kontroller > :where(input[type="text"], select) {
+  padding: 0 8px;
+  border: .5px solid rgba(255, 255, 255, .1);
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, .05);
+  color: var(--text);
+  font-size: 12px;
+}
+html.nbx-on.nbx-tema-mork .nbx-sv-kontroller > select {
+  padding-right: 26px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a9ab0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-position: right 9px center;
+  background-repeat: no-repeat;
+}
+html.nbx-on.nbx-tema-mork .nbx-sv-kontroller > select option { background: var(--bg-panel); color: var(--text); }
+html.nbx-on.nbx-tema-mork .nbx-sv-kontroller > :is(input[type="text"], select):focus {
+  border-color: rgba(99, 140, 210, .6);
+  outline: none;
+}
+html.nbx-on.nbx-tema-mork.nbx-tema-morkere .nbx-sv-kontroller > :is(input[type="text"], select):focus { border-color: rgba(255, 255, 255, .45); }
+html.nbx-on .nbx-sv-kontroller > input[type="checkbox"] { margin: 6px 0; }
+html.nbx-on .nbx-sv-sokbunn { margin-top: 14px; }
+html.nbx-on #content input.nbx-sv-sokknapp {
+  padding: 5px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-sv-knapptekst);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+html.nbx-on #content input.nbx-sv-sokknapp:hover { filter: brightness(1.12); }
+
+/* ---------- support.php: innboksen ---------- */
+html.nbx-on table.nbx-si tr.nbx-si-last > td { opacity: .72; }
+html.nbx-on table.nbx-si tr.nbx-si-apen > td:first-child { box-shadow: inset 3px 0 0 var(--nbx-f-aksent); }
+html.nbx-on table.nbx-si tr.nbx-si-apen > td:first-child a:not(:has(img)) { font-weight: 700; }
+html.nbx-on .nbx-si-ko {
+  display: block;
+  font-size: 10px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  opacity: .6;
+}
+html.nbx-on .nbx-si-merke {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-si-merke a {
+  color: inherit !important;
+  font-weight: 600 !important;
+}
+html.nbx-on .nbx-si-behandlet { background: rgba(46, 160, 67, .15); color: #1f7a33; }
+html.nbx-on .nbx-si-behandles { background: rgba(219, 136, 0, .18); color: #9a5c00; }
+html.nbx-on .nbx-si-ubehandlet { background: rgba(218, 54, 51, .15); color: #b3261e; }
+html.nbx-on.nbx-tema-mork .nbx-si-behandlet { color: var(--accent-green); }
+html.nbx-on.nbx-tema-mork .nbx-si-behandles { color: var(--accent-yellow); }
+html.nbx-on.nbx-tema-mork .nbx-si-ubehandlet { color: var(--accent-red); }
+html.nbx-on .nbx-si-venter-merke {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-sv-knapptekst);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-si-tid { white-space: nowrap; }
+/* Mørk modus viser sidevelgeren bare nederst; innboksen har mange sider, så den står også øverst */
+html.nbx-on.nbx-tema-mork[data-nbx-side="support"] #content > .pager:has(~ .pager) { display: block; }
+
+/* ---------- tools.php: fanene ---------- */
+html.nbx-on .horizontalmenu.nbx-tf-meny {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 6px auto 16px;
+  line-height: normal;
+}
+html.nbx-on .nbx-tf-gruppe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+html.nbx-on .nbx-tf-navn {
+  margin-right: 3px;
+  font-size: 10px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  opacity: .6;
+}
+html.nbx-on .nbx-tf-meny a[id^="show"] {
+  padding: 3px 11px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  color: inherit !important;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 18px;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-tf-meny a[id^="show"]:hover { background: var(--nbx-f-kort-hover); }
+html.nbx-on .nbx-tf-meny a[id^="show"].this {
+  border-color: var(--nbx-f-aksent);
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-sv-knapptekst) !important;
+  font-weight: 600;
+}
+
+/* ---------- tools.php: tabellene ---------- */
+html.nbx-on .nbx-tf-verktoy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+html.nbx-on .nbx-tf-verktoy input.nbx-sv-sok { margin: 0; }
+html.nbx-on .nbx-tf-teller { font-size: 11px; opacity: .7; }
+/* Overskriftsraden blir stående når du ruller. Sidens #container har overflow: hidden, som
+   hindrer det; flow-root holder flytende elementer inne på samme måte, uten å klippe. */
+html.nbx-on[data-nbx-side="tools"] #container {
+  display: flow-root;
+  overflow: visible;
+}
+html.nbx-on table.nbx-tf-tabell > thead > tr > th,
+html.nbx-on table.nbx-tf-tabell > tbody > tr:first-child > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: #f3f3f3;
+  box-shadow: 0 1px 0 var(--nbx-f-kant);
+}
+html.nbx-on.nbx-tema-mork table.nbx-tf-tabell > thead > tr > th,
+html.nbx-on.nbx-tema-mork table.nbx-tf-tabell > tbody > tr:first-child > th { background-color: var(--bg-container); }
+html.nbx-on table.nbx-tf-tabell td.nbx-tf-tid { white-space: nowrap; }
