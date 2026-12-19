@@ -75,6 +75,19 @@ function besteBeskrivelse(d) {
 // Versjon på bufferinnholdet. Treff lagret med eldre versjon hentes på nytt én gang (se gammel()).
 const DATA_V = 4;
 
+// Sjangrene fra TMDB kommer på norsk der TMDB har en oversettelse (language: nb-NO), men noen
+// står bare på engelsk, særlig for serier («Sci-Fi & Fantasy», «Action & Adventure»). De
+// oversettes når svaret sendes til siden, så også treff som alt ligger i bufferen blir norske.
+const TMDB_SJANGER = {
+  Action: 'Action', Adventure: 'Eventyr', Animation: 'Animasjon', Comedy: 'Komedie', Crime: 'Krim',
+  Documentary: 'Dokumentar', Drama: 'Drama', Family: 'Familie', Fantasy: 'Fantasy', History: 'Historie',
+  Horror: 'Skrekk', Music: 'Musikk', Mystery: 'Mysterium', Romance: 'Romantikk', 'Science Fiction': 'Science fiction',
+  'TV Movie': 'TV-film', Thriller: 'Thriller', War: 'Krig', Western: 'Western',
+  'Action & Adventure': 'Action og eventyr', Kids: 'Barn', News: 'Nyheter', Reality: 'Reality',
+  'Sci-Fi & Fantasy': 'Sci-fi og fantasy', Soap: 'Såpeopera', Talk: 'Talkshow', 'War & Politics': 'Krig og politikk',
+};
+const norskeSjangre = (f) => (Array.isArray(f?.genres) ? { ...f, genres: f.genres.map((g) => TMDB_SJANGER[g] || g) } : f);
+
 async function tmdbDetails(kind, id, key, imdb) {
   const d = await tmdb(`/${kind}/${id}`, key, { language: 'nb-NO', append_to_response: 'external_ids,translations' });
   const overview = besteBeskrivelse(d);
@@ -1808,7 +1821,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
     return true;
   }
   if (msg?.type === 'film' && (msg.imdb || msg.title || msg.tmdb)) {
-    finnFilm(msg).then(reply, (e) => reply({ error: String(e) }));
+    finnFilm(msg).then((f) => reply(norskeSjangre(f)), (e) => reply({ error: String(e) }));
     return true;
   }
   if (msg?.type === 'episode') {

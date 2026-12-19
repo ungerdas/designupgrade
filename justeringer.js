@@ -225,6 +225,14 @@
     }
   }
 
+  // «2026-12-02 19:50:08» → «i dag kl. 19:50», «2. des. kl. 19:50» … (NBX.tidTekst fra
+  // kommentarer.js, som er lastet når justeringene kjøres). null når det ikke er en tid.
+  function kortTid(tekst) {
+    const m = String(tekst).match(/(\d{4})-(\d\d)-(\d\d)\s+(\d\d):(\d\d)(?::(\d\d))?/);
+    if (!m || !NBX.tidTekst) return null;
+    return NBX.tidTekst(new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)));
+  }
+
   const JUSTERINGER = [
     // Hver justering er et objekt. «sider» er valgfritt (utelates = alle sider).
     {
@@ -386,13 +394,17 @@
             if (bruker) bruker.after(' ', ts);
             else meta.append(' ', ts);
           }
-          // Datoen («den 2026-12-02 19:50:08 (< 1 min siden)») tones litt ned
+          // Datoen («den 2026-12-02 19:50:08 (< 1 min siden)») tones litt ned og blir kortere
+          // («i dag kl. 19:50»), med hele teksten når du holder over
           for (const t of [...meta.childNodes].filter(erTekst)) {
             const i = t.nodeValue.search(/den\s+\d{4}-\d\d-\d\d/);
             if (i < 0) continue;
             const tid = document.createElement('span');
             tid.className = 'nbx-innlegg-tid';
-            tid.textContent = t.nodeValue.slice(i).trim();
+            const hel = t.nodeValue.slice(i).trim();
+            const kort = kortTid(hel);
+            tid.textContent = kort || hel;
+            if (kort) tid.title = hel.replace(/^den\s+/, '');
             t.nodeValue = t.nodeValue.slice(0, i);
             t.after(tid);
           }
@@ -400,6 +412,29 @@
           h.classList.add('nbx-innleggshode');
           likere(h);
           new MutationObserver(() => likere(h)).observe(h, { childList: true, subtree: true, characterData: true });
+        }
+      },
+    },
+
+    {
+      navn: 'Kortere tid i «Sist redigert»',
+      // «Sist redigert av X den 2026-12-13 18:31:14» under innlegg og kommentarer
+      kjør() {
+        for (const p of document.querySelectorAll(':is(.forumposts, .comments) div.comment p')) {
+          if (!/^\s*Sist redigert av/.test(p.textContent)) continue;
+          for (const t of [...p.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE)) {
+            const m = t.nodeValue.match(/\d{4}-\d\d-\d\d\s+\d\d:\d\d(?::\d\d)?/);
+            const kort = m && kortTid(m[0]);
+            if (!kort) continue;
+            // «den 16. nov.», men «i går kl. 18:31» uten «den»
+            const før = /^i /.test(kort) ? t.nodeValue.slice(0, m.index).replace(/den\s+$/, '') : t.nodeValue.slice(0, m.index);
+            const etter = t.nodeValue.slice(m.index + m[0].length);
+            const tid = document.createElement('span');
+            tid.className = 'nbx-redigert-tid';
+            tid.title = m[0];
+            tid.textContent = kort;
+            t.replaceWith(før, tid, etter);
+          }
         }
       },
     },
