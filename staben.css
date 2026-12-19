@@ -1,0 +1,89 @@
+/* Designupgrade — Staben (staff.php, staben.js)
+   ---------------------------------------------------------------
+   Hver person er et lite kort: prikk for pålogget (grønn) eller ikke (grå), navnet og en
+   PM-knapp. Knappene for å kontakte staben og førstelinjesupporten får aksentfargen.
+   Fargene følger temaet (variablene --nbx-f-* fra forum.css). */
+
+html.nbx-on ul.userlist.nbx-personer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: auto !important;
+  margin: 2px 0 12px;
+  padding: 0;
+}
+html.nbx-on ul.nbx-personer > li.nbx-person {
+  float: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 3px 10px 3px 9px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+html.nbx-on ul.nbx-personer > li.nbx-person:has(> a.nbx-pm) { padding-right: 4px; }
+html.nbx-on ul.nbx-personer > li.nbx-person > a[href*="userdetails"] {
+  font-weight: 600;
+  text-decoration: none;
+}
+html.nbx-on ul.nbx-personer > li.nbx-person > a[href*="userdetails"]:hover { text-decoration: underline; }
+html.nbx-on .nbx-prikk {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(127, 127, 127, .45);
+}
+html.nbx-on .nbx-palogget > .nbx-prikk {
+  background: #2ea043;
+  box-shadow: 0 0 0 2px rgba(46, 160, 67, .25);
+}
+
+/* PM-knappen (også i tabellen over førstelinjesupporten) */
+html.nbx-on a.nbx-pm {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: .03em;
+  text-decoration: none;
+}
+html.nbx-on a.nbx-pm:hover {
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  text-decoration: none;
+}
+
+/* Tabellen over førstelinjesupporten: litt luft */
+html.nbx-on[data-nbx-side="staff"] #content table:has(a.nbx-pm) :is(th, td) {
+  padding: 4px 14px 4px 0;
+  vertical-align: middle;
+}
+
+/* Kontakt staben / Hjelp og support. I «Enda mørkere» er aksenten nesten hvit, så teksten
+   er mørk der. #content gjør regelen sterkere enn temaets regler for knapper. */
+html.nbx-on { --nbx-st-knapptekst: #fff; }
+html.nbx-on.nbx-tema-mork.nbx-tema-morkere { --nbx-st-knapptekst: #0b0b0c; }
+html.nbx-on #content input.nbx-stabknapp {
+  margin: 0 2px;
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-st-knapptekst);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  vertical-align: middle;
+}
+html.nbx-on #content input.nbx-stabknapp:hover { filter: brightness(1.12); }

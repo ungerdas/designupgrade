@@ -22,7 +22,7 @@ import argparse, json, pathlib, re, shutil, sys, zipfile
 
 ROT = pathlib.Path(__file__).resolve().parent.parent
 MED = ['manifest.json', 'background.js', 'justeringer.js', 'justeringer.css', 'tema-mork.css', 'plakat.js', 'plakat.css',
-       'liste.js', 'liste.css', 'karusell.js', 'karusell.css', 'mobil.js', 'mobil.css', 'forum.js', 'forum.css', 'forside.js', 'forside.css', 'sok.js', 'sok.css', 'feil.js', 'popup.html', 'popup.js']
+       'liste.js', 'liste.css', 'karusell.js', 'karusell.css', 'mobil.js', 'mobil.css', 'forum.js', 'forum.css', 'forside.js', 'forside.css', 'kommentarer.js', 'kommentarer.css', 'staben.js', 'staben.css', 'sok.js', 'sok.css', 'feil.js', 'popup.html', 'popup.js']
 MAPPER = ['icons']
 
 
