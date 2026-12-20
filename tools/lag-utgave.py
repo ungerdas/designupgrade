@@ -22,7 +22,7 @@ import argparse, json, pathlib, re, shutil, sys, zipfile
 
 ROT = pathlib.Path(__file__).resolve().parent.parent
 MED = ['manifest.json', 'background.js', 'justeringer.js', 'justeringer.css', 'tema-mork.css', 'plakat.js', 'plakat.css',
-       'liste.js', 'liste.css', 'karusell.js', 'karusell.css', 'mobil.js', 'mobil.css', 'forum.js', 'forum.css', 'forside.js', 'forside.css', 'kommentarer.js', 'kommentarer.css', 'staben.js', 'staben.css', 'profil.js', 'profil.css', 'opplasting.js', 'opplasting.css', 'stabsverktoy.js', 'stabsverktoy.css', 'sok.js', 'sok.css', 'feil.js', 'popup.html', 'popup.js']
+       'liste.js', 'liste.css', 'karusell.js', 'karusell.css', 'mobil.js', 'mobil.css', 'forum.js', 'forum.css', 'forside.js', 'forside.css', 'kommentarer.js', 'kommentarer.css', 'staben.js', 'staben.css', 'profil.js', 'profil.css', 'opplasting.js', 'opplasting.css', 'stabsverktoy.js', 'stabsverktoy.css', 'minetorrents.js', 'minetorrents.css', 'innboks.js', 'innboks.css', 'varsler.js', 'varsler.css', 'poeng.js', 'poeng.css', 'regler.js', 'regler.css', 'avstemning.js', 'avstemning.css', 'logg.js', 'logg.css', 'sok.js', 'sok.css', 'feil.js', 'popup.html', 'popup.js']
 MAPPER = ['icons']
 
 

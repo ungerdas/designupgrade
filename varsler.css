@@ -1,0 +1,76 @@
+/* Designupgrade — varslene (notifications.php, varsler.js)
+   ---------------------------------------------------------------
+   «Siste 50» som en liste med én rad per varsel: bilde, hvem og hva, emnet under og tiden til
+   høyre. Sidens egen stil (bilde som bakgrunn, rød bakgrunn for nye) er overstyrt. Fargene
+   følger temaet (--nbx-f-* fra forum.css). */
+
+html:not(.nbx-on) :is(.nbx-vs-bilde, .nbx-vs-tid) { display: none; }
+
+html.nbx-on #content_n ul.nbx-vs-liste {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--nbx-f-linje);
+  border-radius: 8px;
+  overflow: hidden;
+  text-align: left;
+}
+html.nbx-on #content_n li.nbx-vs { margin: 0; padding: 0; list-style: none; }
+html.nbx-on #content_n li.nbx-vs + li.nbx-vs { border-top: 1px solid var(--nbx-f-linje); }
+html.nbx-on #content_n li.nbx-vs > a.notification_link {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-areas: "bilde hva tid" "bilde emne tid";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 1px;
+  width: auto;
+  height: auto;
+  padding: 8px 14px;
+  border: 0;
+  background: none !important;
+  color: inherit !important;
+  text-decoration: none;
+}
+html.nbx-on #content_n li.nbx-vs > a.notification_link:hover { background: var(--nbx-f-hover) !important; }
+html.nbx-on #content_n li.nbx-vs.new > a.notification_link {
+  background: color-mix(in srgb, var(--nbx-f-aksent) 9%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--nbx-f-aksent);
+}
+html.nbx-on #content_n li.nbx-vs > a > br,
+html.nbx-on #content_n li.nbx-vs .nbx-vs-original { display: none; }
+html.nbx-on .nbx-vs-bilde {
+  grid-area: bilde;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--nbx-f-kort);
+}
+html.nbx-on .nbx-vs-bilde:not([src]) { visibility: hidden; }
+html.nbx-on .nbx-vs-hva {
+  grid-area: hva;
+  overflow: hidden;
+  font-size: 11.5px;
+  opacity: .75;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on #content_n li.nbx-vs b.nbx-vs-emne {
+  grid-area: emne;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  background: none !important;
+  color: inherit !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on #content_n li.nbx-vs.new b.nbx-vs-emne { font-weight: 800; }
+html.nbx-on .nbx-vs-tid {
+  grid-area: tid;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: .65;
+  white-space: nowrap;
+}

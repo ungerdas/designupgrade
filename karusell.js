@@ -104,12 +104,16 @@
   }
 
   // Ferske lysbilder fra lagringen, ellers nye. Er det bare noen timer siden, vises de gamle
-  // mens nye hentes til neste gang. Med flere faner åpne henter bare én av dem.
+  // mens nye hentes til neste gang. Med flere faner åpne henter bare én av dem. Gir en henting
+  // ingen lysbilder (f.eks. når TMDB ikke svarer), beholdes de gamle, og neste forsøk er om ti
+  // minutter. Før ble de gamle byttet ut med en tom liste, og karusellen ble borte.
   async function hentLysbilder() {
     const les = async () => (await api.storage.local.get(NØKKEL))[NØKKEL];
-    const alder = (l) => (l?.v === V && Array.isArray(l.lysbilder) ? Date.now() - l.t : Infinity);
+    const gyldig = (l) => l?.v === V && Array.isArray(l.lysbilder);
+    const alder = (l) => (gyldig(l) && l.lysbilder.length ? Date.now() - l.t : Infinity);
     const lagret = await les();
-    if (alder(lagret) < FERSK) return lagret.lysbilder;
+    const gamle = gyldig(lagret) ? lagret.lysbilder : [];
+    if (alder(lagret) < FERSK) return gamle;
     const ny = async () => {
       const { [LÅS]: lås } = await api.storage.local.get(LÅS);
       if (lås && Date.now() - lås < 6e4) {
@@ -123,17 +127,21 @@
       await api.storage.local.set({ [LÅS]: Date.now() });
       try {
         const lysbilder = await lagLysbilder(await hentTopp());
-        // Ingen treff (f.eks. TMDB nede): prøv igjen om ti minutter i stedet for om en time
-        const t = lysbilder.length ? Date.now() : Date.now() - FERSK + 6e5;
-        await api.storage.local.set({ [NØKKEL]: { v: V, t, lysbilder } });
-        return lysbilder;
+        if (lysbilder.length) {
+          await api.storage.local.set({ [NØKKEL]: { v: V, t: Date.now(), lysbilder } });
+          return lysbilder;
+        }
+        await api.storage.local.set({ [NØKKEL]: { v: V, t: gyldig(lagret) ? lagret.t : 0, lysbilder: gamle, neste: Date.now() + 6e5 } });
+        return alder(lagret) < BRUKBAR ? gamle : [];
       } finally {
         await api.storage.local.remove(LÅS).catch(() => {});
       }
     };
+    // Forrige henting ga ingen lysbilder: vent med neste forsøk, vis de gamle så lenge de er brukbare
+    if (gyldig(lagret) && lagret.neste > Date.now()) return alder(lagret) < BRUKBAR ? gamle : [];
     if (alder(lagret) < BRUKBAR) {
       ny().catch(() => {});
-      return lagret.lysbilder;
+      return gamle;
     }
     return ny();
   }
@@ -293,13 +301,21 @@
     ? document.querySelector('#content > .nbx-forside')
     : document.querySelector('#content > h1.searchbox') || listeStart(sek));
 
+  // Står i konsollen (F12) når karusellen ikke vises, så det er lett å se hvorfor
+  const ikkeVist = (grunn) => console.info('[Designupgrade] Karusellen vises ikke:', grunn);
+
   async function start() {
     if (aktiv || !visesHer() || !NBX.verktøy || document.readyState === 'loading') return;
     if (!document.documentElement.classList.contains('nbx-on')) return;
     const { skjulKarusell, tmdbKey } = await api.storage.local.get({ skjulKarusell: false, tmdbKey: '' });
-    if (skjulKarusell || !String(tmdbKey || '').trim() || aktiv) return; // uten TMDB-nøkkel: ingen bilder å vise
+    if (aktiv) return;
+    if (skjulKarusell) return ikkeVist('skjult i popupen («Karusellen» er krysset av under «Skjul»)');
+    if (!String(tmdbKey || '').trim()) return ikkeVist('ingen TMDB-nøkkel i popupen'); // ingen bilder å vise
     // Forsiden: bare når den har fått det nye oppsettet («Forsiden: Nytt» i popupen)
-    if (påForsiden() ? !(await NBX.forsideKlar) : !listeStart(null)) return;
+    if (påForsiden() ? !(await NBX.forsideKlar) : !listeStart(null)) {
+      if (påForsiden()) ikkeVist('forsiden har ikke det nye oppsettet');
+      return;
+    }
     if (aktiv) return;
     // Firefox kjører skriptene på nytt i åpne faner når utvidelsen lastes inn på nytt eller
     // oppdateres. Karusellen fra den gamle kopien står da stille, så den fjernes først.
@@ -328,7 +344,10 @@
     try { lysbilder = await p; } catch (e) { console.warn('[Designupgrade] karusell', e); }
     if (aktiv !== denne || !lysbilder?.length) {
       sek.remove();
-      if (aktiv === denne) aktiv = null;
+      if (aktiv === denne) {
+        aktiv = null;
+        ikkeVist('ingen filmer eller serier med bilder fra TMDB (prøver igjen om litt)');
+      }
       return;
     }
     sek.classList.remove('nbx-kar-laster');

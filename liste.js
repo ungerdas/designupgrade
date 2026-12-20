@@ -65,15 +65,20 @@
   function group(label, list, max) {
     if (!list || !list.length) return '';
     const shown = list.slice(0, max).map(flag).join('');
-    const rest = list.length > max ? `<span class="nbx-flagmore" title="${esc(list.slice(max).join(', ').toUpperCase())}">+${list.length - max}</span>` : '';
+    const rest = list.length > max ? `<span class="nbx-flagmore" title="${esc(list.slice(max).map(språknavn).join(', '))}">+${list.length - max}</span>` : '';
     return `<span class="nbx-lg"><b>${label}</b>${shown}${rest}</span>`;
   }
-  // Lyd: alle språk (nordiske først). Undertekst: bare nordiske (norsk, svensk, dansk, finsk, islandsk).
-  const NORDISK = ['no', 'se', 'dk', 'fi', 'is'];
-  const nordisk = (l) => NORDISK.filter((c) => (l || []).includes(c));
-  const PRI = [...NORDISK, 'gb'];
-  const sortert = (l) => [...(l || [])].sort((x, y) => (PRI.indexOf(x) + 1 || 99) - (PRI.indexOf(y) + 1 || 99));
-  const langsHtml = (m) => (m && !m.none ? group('Lyd', sortert(m.a), 4) + group('Undertekst', nordisk(m.s), 5) : '');
+  // Rekkefølgen: norsk først, så de andre nordiske og engelsk alfabetisk (dansk, engelsk,
+  // finsk, islandsk, svensk), og til slutt resten alfabetisk, så de nordiske ikke havner bak
+  // «+1». Lyd: alle språk, opptil fem flagg og «+1» osv. for resten. Undertekst: de nordiske
+  // og engelsk.
+  const NÆR = ['no', 'se', 'dk', 'fi', 'is', 'gb'];
+  const SPRÅKNAVN = { pt: 'Portugisisk', ko: 'Koreansk', zh: 'Kinesisk', tr: 'Tyrkisk', ar: 'Arabisk', hi: 'Hindi', th: 'Thai', he: 'Hebraisk', el: 'Gresk', cs: 'Tsjekkisk', hu: 'Ungarsk', uk: 'Ukrainsk' };
+  const språknavn = (c) => FLAGS[c]?.[0] || SPRÅKNAVN[c] || String(c).toUpperCase();
+  const rang = (c) => (c === 'no' ? 0 : NÆR.includes(c) ? 1 : 2);
+  const sortert = (l) => [...(l || [])].sort((x, y) => rang(x) - rang(y) || språknavn(x).localeCompare(språknavn(y), 'nb'));
+  const undertekster = (l) => sortert((l || []).filter((c) => NÆR.includes(c)));
+  const langsHtml = (m) => (m && !m.none ? group('Lyd', sortert(m.a), 5) + group('Undertekst', undertekster(m.s), 6) : '');
 
   // ---------- Torrentsiden: lagre språkene som står der ----------
   NBX.liste.push({

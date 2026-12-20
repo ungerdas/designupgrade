@@ -39,6 +39,14 @@ html.nbx-on:not(.nbx-mobil) table.nbx-emneliste {
   overflow: hidden;
 }
 html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) :is(td, th).nbx-fskjul { display: none; }
+/* Forumbokmerkene: avkrysningsboksene for «Slett» i en smal kolonne til høyre */
+html.nbx-on:not(.nbx-mobil) table.nbx-emneliste :is(td, th).nbx-fvalg {
+  width: 1%;
+  padding-right: 14px !important;
+  padding-left: 6px !important;
+  text-align: center !important;
+  white-space: nowrap;
+}
 html.nbx-on:not(.nbx-mobil) table:is(.nbx-emneliste, .nbx-forumliste) td {
   padding: 9px 14px !important;
   vertical-align: middle;

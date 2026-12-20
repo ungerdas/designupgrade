@@ -1,0 +1,9 @@
+/* Designupgrade — Mine torrents (torrents.php, minetorrents.js)
+   ---------------------------------------------------------------
+   Oppsummeringen over tabellen bruker kortene fra profilen (profil.css). Her står bare det
+   som er annerledes: litt luft under, og kort som bør sjekkes (ikke tilkoblbar, uten
+   seedere) med rød kant. */
+
+html.nbx-on .nbx-mt-tall { margin: 4px 0 12px; }
+html.nbx-on .nbx-pr-kort.nbx-mt-advarsel { border-color: color-mix(in srgb, var(--nbx-fs-rod) 55%, transparent); }
+html.nbx-on .nbx-pr-kort.nbx-mt-advarsel .nbx-pr-verdi { color: var(--nbx-fs-rod); }

@@ -313,6 +313,30 @@
       kjør() { valg.then((v) => { if (!v) sidevelgere(); }); },
     },
     {
+      // Bokmerkene er en emneliste som de andre, med avkrysningsboksene for «Slett» til høyre
+      navn: 'Forumbokmerkene som resten av forumet',
+      sider: ['forumbookmarks'],
+      kjør() {
+        if (påMobil()) return;
+        valg.then(() => {
+          if (vanlig) return;
+          for (const t of document.querySelectorAll('#content table.forumTable')) {
+            const hode = [...t.rows].find((r) => r.querySelector('th'));
+            if (!hode) continue;
+            const slett = kolonner(hode).slett;
+            emneliste(t);
+            if (slett === undefined || !t.classList.contains('nbx-emneliste')) continue;
+            for (const r of t.rows) {
+              const c = r.cells[slett];
+              if (!c) continue;
+              c.classList.remove('nbx-fskjul');
+              c.classList.add('nbx-fvalg');
+            }
+          }
+        });
+      },
+    },
+    {
       navn: 'Svarboksene vokser med teksten',
       kjør() { valg.then((v) => { if (!v) svarbokser(); }); },
     },

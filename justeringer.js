@@ -233,6 +233,34 @@
     return NBX.tidTekst(new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)));
   }
 
+  // ---------- Toppmenyen: ikoner ----------
+  // Enkle strekikoner (24 × 24, fargen følger teksten) for sidene som kan stå i toppmenyen.
+  // Sider som ikke står her, får ikke noe ikon.
+  const MENYIKON = {
+    index: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+    browse: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    forums: '<path d="M4 4h12v9H9l-5 4z"/><path d="M16 8h4v12l-4-3h-6v-4"/>',
+    log: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    tools: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    support: '<path d="M5 4h14l2 9v7H3v-7z"/><path d="M3 13h5l1.5 3h5L16 13h5"/>',
+    chat: '<path d="M4 5h16v11H10l-6 4z"/>',
+    topten: '<path d="M5 20v-9M12 20V4M19 20v-6"/>',
+    requests: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    upload: '<path d="M12 15V4M7 9l5-5 5 5M4 20h16"/>',
+    rules: '<path d="M5 19.5V5a2 2 0 0 1 2-2h13v15H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/>',
+    faq: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01"/>',
+    my: '<path d="M4 6h4M12 6h8M4 12h10M18 12h2M4 18h2M10 18h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+    userdetails: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.6-4 4.6-6 8-6s6.4 2 8 6"/>',
+    staff: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.3 3.6-5 6.5-5s5.3 1.7 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 15.2c1.8.7 3 2.3 3.6 4.8"/>',
+    inbox: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    torrents: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    polls: '<path d="M4 6h10M4 12h16M4 18h7"/>',
+    donate: '<path d="M12 20s-7-4.4-9-8.7C1.7 8.4 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.3 3.4 4 6.3C19 15.6 12 20 12 20z"/>',
+    notifications: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    lastcomments: '<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9h8M8 12h5"/>',
+  };
+  MENYIKON.viewrequests = MENYIKON.requests;
+
   const JUSTERINGER = [
     // Hver justering er et objekt. «sider» er valgfritt (utelates = alle sider).
     {
@@ -463,6 +491,90 @@
       kjør() {
         NBX.innleggsinfo = innleggsinfo; // mobil.js kjører den igjen når innhold kommer til
         innleggsinfo();
+      },
+    },
+
+    {
+      // Fanene øverst på mange sider (Mine torrents, innstillingene, profilen, topplistene,
+      // varslene …) er lenker med «|» imellom. De blir små knapper (justeringer.css). Skillene
+      // legges i et eget element som skjules, så avstanden mellom knappene blir jevn.
+      navn: 'Fanene som knapper',
+      kjør() {
+        for (const meny of document.querySelectorAll('div.horizontalmenu:not([data-nbx-faner])')) {
+          meny.dataset.nbxFaner = '';
+          for (const n of [...meny.childNodes]) {
+            if (n.nodeType !== Node.TEXT_NODE || !n.nodeValue.trim() || !/^[\s|·]*$/.test(n.nodeValue)) continue;
+            const skille = document.createElement('span');
+            skille.className = 'nbx-fane-skille';
+            n.replaceWith(skille);
+            skille.append(n);
+          }
+        }
+      },
+    },
+
+    {
+      // Toppmenyen (Torrents, Logg, Chat …, valgt under «Custom topmeny» i innstillingene):
+      // hver lenke får et lite ikon (for sidene i MENYIKON), siden du er på er uthevet, og
+      // antallet i «Chat (123 på)» står som et lite merke. Utseendet står i justeringer.css
+      // (bare på PC; mobilvisningen har sin egen meny). Originalteksten blir liggende skjult,
+      // så den står som før når Designupgrade skrus av.
+      navn: 'Toppmenyen med ikoner',
+      kjør() {
+        const meny = document.getElementById('menu');
+        if (!meny || meny.dataset.nbxMeny !== undefined) return;
+        meny.dataset.nbxMeny = '';
+        const her = location.pathname.replace(/^\/+/, '') || 'index.php';
+        const handling = new URLSearchParams(location.search).get('action');
+        for (const a of meny.querySelectorAll('li > a[href]')) {
+          let url;
+          try { url = new URL(a.getAttribute('href'), location.href); } catch { continue; }
+          if (url.origin !== location.origin) continue;
+          const fil = url.pathname.replace(/^\/+/, '') || 'index.php';
+          const ikon = MENYIKON[fil.replace(/\.php$/, '')];
+          if (ikon) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'nbx-meny-ikon');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('aria-hidden', 'true');
+            svg.innerHTML = ikon;
+            a.prepend(svg);
+          }
+          // Siden du er på: samme fil (support.php: også samme «action»)
+          a.parentElement.classList.toggle('nbx-meny-her', fil === her && (fil !== 'support.php' || url.searchParams.get('action') === handling));
+          // «Chat (123 på)»: antallet som et merke, originalen skjult
+          for (const n of [...a.childNodes]) {
+            if (n.nodeType !== Node.TEXT_NODE) continue;
+            const m = n.nodeValue.match(/^(.*?)(\s*\((\d[\d\s]*)\s*på\))\s*$/);
+            if (!m) continue;
+            n.nodeValue = m[1];
+            const orig = document.createElement('span');
+            orig.className = 'nbx-meny-orig';
+            orig.textContent = m[2];
+            const merke = document.createElement('span');
+            merke.className = 'nbx-meny-antall';
+            merke.textContent = m[3].trim();
+            n.after(orig, merke);
+            a.title = `${m[3].trim()} pålogget`;
+          }
+        }
+        // Nye torrenter: sidens skript lar «Torrents» blinke blått (bakgrunnen i style-attributtet
+        // skifter) til du har sett på lista. Det lignet på markeringen av siden du er på, så her
+        // vises det i stedet som en liten prikk som pulserer (justeringer.css). Klassen følger
+        // sidens eget blink: den kommer når blinket starter og går når det stoppes.
+        const torrents = meny.querySelector('li.browseLink > a');
+        if (torrents) {
+          const li = torrents.parentElement;
+          const sjekk = () => {
+            const nytt = /background-color/i.test(torrents.getAttribute('style') || '');
+            if (li.classList.contains('nbx-meny-nytt') === nytt) return;
+            li.classList.toggle('nbx-meny-nytt', nytt);
+            if (nytt) torrents.dataset.nbxTittel = torrents.title || '';
+            torrents.title = nytt ? 'Nye torrenter siden sist du så på lista' : (torrents.dataset.nbxTittel || '');
+          };
+          new MutationObserver(sjekk).observe(torrents, { attributes: true, attributeFilter: ['style'] });
+          sjekk();
+        }
       },
     },
 

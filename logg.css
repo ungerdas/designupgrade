@@ -1,0 +1,138 @@
+/* Designupgrade — hendelsesloggen (log.php, logg.js)
+   ---------------------------------------------------------------
+   Et lite merke og en tynn strek i fargen til hendelsen i stedet for sidens bakgrunnsfarger,
+   knapper for å vise én type, og søkeskjemaet på én linje. Fargene er de samme i lys og mørk
+   modus (rød, gul og grønn fra forside.css). */
+
+html.nbx-on {
+  --nbx-lg-opplastet: #3a86e8;
+  --nbx-lg-slettet: var(--nbx-fs-rod);
+  --nbx-lg-redigert: var(--nbx-fs-gul);
+  --nbx-lg-onske: #9a6ee0;
+  --nbx-lg-poeng: var(--nbx-fs-gronn);
+  --nbx-lg-konto: #8a909c;
+  --nbx-lg-annet: #8a909c;
+}
+html:not(.nbx-on) :is(.nbx-lg-merke, .nbx-lg-filter) { display: none; }
+html.nbx-on .nbx-lg-skjul,
+html.nbx-on tr.nbx-lg-skjult { display: none; }
+
+html.nbx-on .nbx-lg-opplastet { --nbx-lg: var(--nbx-lg-opplastet); }
+html.nbx-on .nbx-lg-slettet { --nbx-lg: var(--nbx-lg-slettet); }
+html.nbx-on .nbx-lg-redigert { --nbx-lg: var(--nbx-lg-redigert); }
+html.nbx-on .nbx-lg-onske { --nbx-lg: var(--nbx-lg-onske); }
+html.nbx-on .nbx-lg-poeng { --nbx-lg: var(--nbx-lg-poeng); }
+html.nbx-on .nbx-lg-konto { --nbx-lg: var(--nbx-lg-konto); }
+html.nbx-on .nbx-lg-annet { --nbx-lg: var(--nbx-lg-annet); }
+
+/* Radene: sidens bakgrunnsfarge (style på raden) byttes mot en strek til venstre */
+html.nbx-on table.nbx-logg tr.nbx-lg-rad,
+html.nbx-on table.nbx-logg tr.nbx-lg-rad > td { background: none !important; }
+html.nbx-on table.nbx-logg tr.nbx-lg-rad:hover > td { background: var(--nbx-f-hover) !important; }
+html.nbx-on table.nbx-logg tr.nbx-lg-rad > td:first-child { box-shadow: inset 3px 0 0 var(--nbx-lg, transparent); }
+html.nbx-on table.nbx-logg td.nbx-lg-tid {
+  width: auto !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-lg-merke {
+  display: inline-block;
+  min-width: 62px;
+  margin-right: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--nbx-lg) 16%, transparent);
+  color: var(--nbx-lg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+/* Knappene over tabellen */
+html.nbx-on .nbx-lg-filter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px auto 10px;
+}
+html.nbx-on button.nbx-lg-knapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 18px;
+  cursor: pointer;
+}
+html.nbx-on button.nbx-lg-knapp::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nbx-lg, currentColor);
+}
+html.nbx-on button.nbx-lg-knapp[data-type=""]::before { display: none; }
+html.nbx-on button.nbx-lg-knapp:hover { background: var(--nbx-f-kort-hover); }
+html.nbx-on button.nbx-lg-knapp.nbx-lg-valgt {
+  border-color: var(--nbx-f-aksent);
+  box-shadow: inset 0 0 0 1px var(--nbx-f-aksent);
+  font-weight: 600;
+}
+html.nbx-on .nbx-lg-antall { font-size: 10.5px; opacity: .6; }
+
+/* Søkeskjemaet på én linje */
+html.nbx-on .nbx-lg-sokboks { width: fit-content !important; max-width: 100%; }
+html.nbx-on form.nbx-lg-sok {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+html.nbx-on form.nbx-lg-sok input[type="text"] { width: 220px; margin: 0; }
+html.nbx-on form.nbx-lg-sok input[name="userid"] { width: 110px; }
+html.nbx-on form.nbx-lg-sok input[type="submit"] { height: auto !important; margin: 0; }
+
+/* Mobil: hver hendelse som en blokk, tid og bruker på første linje og hendelsen under, i
+   stedet for en tabell som er bredere enn skjermen */
+html.nbx-on.nbx-mobil table.nbx-logg,
+html.nbx-on.nbx-mobil table.nbx-logg > tbody { display: block; width: auto !important; }
+html.nbx-on.nbx-mobil table.nbx-logg tr:not(.nbx-lg-rad) { display: none; }
+html.nbx-on.nbx-mobil table.nbx-logg tr.nbx-lg-rad:not(.nbx-lg-skjult) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 7px 10px 8px 12px;
+  border-top: 1px solid var(--nbx-f-linje);
+  box-shadow: inset 3px 0 0 var(--nbx-lg, transparent);
+}
+html.nbx-on.nbx-mobil table.nbx-logg tr.nbx-lg-rad > td {
+  display: block;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.nbx-on.nbx-mobil table.nbx-logg tr.nbx-lg-rad > td.nbx-lg-skjul { display: none; }
+html.nbx-on.nbx-mobil table.nbx-logg tr.nbx-lg-rad > td:first-child { grid-area: 1 / 1; font-size: 11px; opacity: .7; }
+html.nbx-on.nbx-mobil table.nbx-logg tr.nbx-lg-rad > td:last-child {
+  grid-area: 1 / 2;
+  overflow: hidden;
+  font-size: 11px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on.nbx-mobil table.nbx-logg tr.nbx-lg-rad > td:nth-child(3) {
+  grid-area: 2 / 1 / 3 / 3;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}

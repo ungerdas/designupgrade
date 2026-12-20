@@ -153,3 +153,146 @@ html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) .avatar .nbx-pstat img {
   margin-right: 3px;
   vertical-align: -2px;
 }
+
+/* Tekst på knapper i aksentfargen: hvit, men mørk i «Enda mørkere», der aksenten er nesten hvit */
+html.nbx-on { --nbx-knapptekst: #fff; }
+html.nbx-on.nbx-tema-mork.nbx-tema-morkere { --nbx-knapptekst: #0b0b0c; }
+
+/* Fanene øverst på mange sider (justeringer.js: «Fanene som knapper») som små knapper, den
+   valgte fylt med aksentfargen. Fanene på tools.php har sitt eget oppsett (stabsverktoy.css). */
+html.nbx-on div.horizontalmenu[data-nbx-faner]:not(.nbx-tf-meny) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  margin: 12px auto 16px;
+  font-size: 12px;
+  line-height: normal;
+}
+html.nbx-on div.horizontalmenu[data-nbx-faner] > .nbx-fane-skille { display: none; }
+html.nbx-on div.horizontalmenu[data-nbx-faner]:not(.nbx-tf-meny) > a {
+  padding: 4px 13px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  color: inherit !important;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color .1s;
+}
+html.nbx-on div.horizontalmenu[data-nbx-faner]:not(.nbx-tf-meny) > a:hover { background: var(--nbx-f-kort-hover); }
+html.nbx-on div.horizontalmenu[data-nbx-faner]:not(.nbx-tf-meny) > a.this {
+  border-color: var(--nbx-f-aksent);
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-knapptekst) !important;
+  font-weight: 600;
+}
+
+/* ---------- Toppmenyen (justeringer.js: «Toppmenyen med ikoner») ----------
+   Lenkene samlet midt på som små knapper med ikon, i stedet for spredt over hele bredden,
+   siden du er på uthevet, og antallet i chatten som et lite grønt merke. Bare på PC:
+   mobilvisningen har sin egen meny (mobil.css). */
+html:not(.nbx-on) :is(.nbx-meny-ikon, .nbx-meny-antall) { display: none; }
+html.nbx-on .nbx-meny-orig { display: none; }
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] {
+  display: block;
+  height: auto;
+  padding: 5px 12px;
+}
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+/* Sidens egen stil gir hver lenke en fast høyde på 24 px; da stakk knappen ut i bunnen */
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li {
+  display: block;
+  flex: none;
+  width: auto;
+  height: auto;
+  background: none !important;
+}
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li::after { display: none; }
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: auto;
+  padding: 5px 13px;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-decoration: none;
+  opacity: .8;
+  transition: background-color .12s, opacity .12s;
+}
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li > a:hover { background: var(--nbx-f-hover); opacity: 1; }
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.nbx-meny-her > a {
+  background: color-mix(in srgb, var(--nbx-f-aksent) 16%, transparent);
+  color: var(--nbx-f-aksent);
+  font-weight: 600;
+  opacity: 1;
+}
+html.nbx-on .nbx-meny-ikon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html.nbx-on.nbx-mobil .nbx-meny-ikon { display: none; }
+html.nbx-on .nbx-meny-antall {
+  min-width: 18px;
+  margin-left: 1px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nbx-fs-gronn) 20%, transparent);
+  color: var(--nbx-fs-gronn);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* Nye torrenter: sidens eget blink (blå bakgrunn i style-attributtet) skrus av, og en liten prikk
+   pulserer i stedet, så det ikke ligner på markeringen av siden du er på. Bare på PC, som resten
+   av toppmenyen. */
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.browseLink:not(.nbx-meny-her) > a {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.nbx-meny-her > a {
+  background-color: color-mix(in srgb, var(--nbx-f-aksent) 16%, transparent) !important;
+  color: var(--nbx-f-aksent) !important;
+}
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.nbx-meny-nytt > a::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: var(--nbx-f-aksent);
+  animation: nbx-meny-nytt 2s ease-out infinite;
+}
+@keyframes nbx-meny-nytt {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--nbx-f-aksent) 70%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--nbx-f-aksent) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.nbx-meny-nytt > a::after { animation: none; }
+}
