@@ -1,0 +1,149 @@
+/* Designupgrade — innboksen (inbox.php, innboks.js)
+   ---------------------------------------------------------------
+   Hver melding: hvem og tid på første linje (prikk foran nye), starten av meldingen på opptil
+   to linjer under, og hele meldingen under når den er åpen. Tydelige streker mellom
+   meldingene. Fargene følger temaet (--nbx-f-* fra forum.css). Når Designupgrade er av,
+   står meldingene som på siden selv. */
+
+html:not(.nbx-on) :is(.nbx-pm-rad, .nbx-pm-verktoy) { display: none; }
+
+html.nbx-on .nbx-pm-verktoy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: min(100%, 860px);
+  margin: 12px auto 8px;
+  font-size: 11.5px;
+}
+html.nbx-on .nbx-pm-antall { opacity: .7; }
+html.nbx-on button.nbx-pm-alle {
+  padding: 3px 12px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+html.nbx-on button.nbx-pm-alle:hover { background: var(--nbx-f-kort-hover); }
+
+html.nbx-on .nbx-pm-liste {
+  --nbx-pm-strek: color-mix(in srgb, currentColor 14%, transparent);
+  width: min(100%, 860px);
+  margin: 0 auto 12px;
+  border: 1px solid var(--nbx-pm-strek);
+  border-radius: 8px;
+  overflow: hidden;
+  text-align: left;
+}
+/* Sidens boks rundt hver melding (div.small, maks 750 px bred): bare en strek mellom meldingene */
+html.nbx-on .nbx-pm-liste > div.pmwrap.nbx-pm {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html.nbx-on .nbx-pm-liste > div.pmwrap.nbx-pm + div.pmwrap { border-top: 1px solid var(--nbx-pm-strek); }
+html.nbx-on .nbx-pm > p.pmtitle { display: none; }
+
+html.nbx-on .nbx-pm-rad {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-areas: "prikk hvem tid" ". utdrag utdrag";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
+  padding: 10px 16px 11px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+html.nbx-on .nbx-pm-rad:hover,
+html.nbx-on .nbx-pm-apen > .nbx-pm-rad { background: var(--nbx-f-hover); }
+html.nbx-on .nbx-pm-rad:focus-visible { outline: 2px solid var(--nbx-f-aksent); outline-offset: -2px; }
+html.nbx-on .nbx-pm-prikk { grid-area: prikk; width: 8px; height: 8px; border-radius: 50%; }
+html.nbx-on .nbx-pm-ny .nbx-pm-prikk { background: var(--nbx-f-aksent); }
+html.nbx-on .nbx-pm-hvem {
+  grid-area: hvem;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-pm-hvem a { text-decoration: none; }
+html.nbx-on .nbx-pm-til { font-weight: 400; opacity: .6; }
+html.nbx-on .nbx-pm-utdrag {
+  display: -webkit-box;
+  grid-area: utdrag;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.45;
+  opacity: .72;
+  overflow-wrap: anywhere;
+}
+html.nbx-on .nbx-pm-ny .nbx-pm-utdrag { font-weight: 600; opacity: 1; }
+/* Når meldingen er åpen, står hele teksten under */
+html.nbx-on .nbx-pm-apen .nbx-pm-utdrag { display: none; }
+html.nbx-on .nbx-pm-tid {
+  grid-area: tid;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: .65;
+  white-space: nowrap;
+}
+
+html.nbx-on .nbx-pm:not(.nbx-pm-apen) > .nbx-pm-innhold { display: none; }
+html.nbx-on .nbx-pm-innhold { padding: 2px 16px 14px 30px; }
+html.nbx-on .nbx-pm-innhold > div.pm {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+html.nbx-on .nbx-pm-knapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+html.nbx-on .nbx-pm-knapper > br,
+html.nbx-on .nbx-pm-skille { display: none; }
+html.nbx-on a.nbx-pm-knapp {
+  display: inline-block;
+  padding: 4px 16px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-decoration: none !important;
+}
+html.nbx-on a.nbx-pm-knapp > strong { font-weight: inherit; }
+html.nbx-on a.nbx-pm-svar {
+  border-color: var(--nbx-f-aksent);
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-knapptekst) !important;
+}
+html.nbx-on a.nbx-pm-svar:hover { filter: brightness(1.1); }
+html.nbx-on a.nbx-pm-slett {
+  margin-left: auto;
+  border-color: color-mix(in srgb, var(--nbx-fs-rod) 45%, transparent);
+  color: var(--nbx-fs-rod) !important;
+  font-weight: 500;
+}
+html.nbx-on a.nbx-pm-slett:hover { background: color-mix(in srgb, var(--nbx-fs-rod) 10%, transparent); }
+
+/* Mobil: meldingen får hele bredden */
+html.nbx-on.nbx-mobil .nbx-pm-innhold { padding-left: 14px; }

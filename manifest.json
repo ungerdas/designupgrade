@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Designupgrade",
-  "version": "3.14.1",
+  "version": "3.15.0",
   "description": "Små designjusteringer: plakat og handling fra TMDB, musikk- og spillcover, kortvisning med plakater, mørk modus og mobilvisning.",
   "icons": {
     "16": "icons/icon16.png",
@@ -58,7 +58,14 @@
         "karusell.css",
         "mobil.css",
         "sok.css",
-        "stabsverktoy.css"
+        "stabsverktoy.css",
+        "minetorrents.css",
+        "innboks.css",
+        "varsler.css",
+        "poeng.css",
+        "regler.css",
+        "avstemning.css",
+        "logg.css"
       ],
       "js": [
         "justeringer.js",
@@ -74,7 +81,14 @@
         "karusell.js",
         "sok.js",
         "feil.js",
-        "stabsverktoy.js"
+        "stabsverktoy.js",
+        "minetorrents.js",
+        "innboks.js",
+        "varsler.js",
+        "poeng.js",
+        "regler.js",
+        "avstemning.js",
+        "logg.js"
       ],
       "run_at": "document_start"
     }

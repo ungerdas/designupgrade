@@ -1,0 +1,153 @@
+/* Designupgrade — reglene, FAQ og opplastingsguiden (rules.php, faq.php, ulguide.php, regler.js)
+   ---------------------------------------------------------------
+   Linja med søkefeltet og delene står øverst når du blar. Hvert punkt (regel, spørsmål, del av
+   guiden) er en egen boks med kopier-lenke-knappen, og punktet en lenke peker til er uthevet.
+   Fargene følger temaet (--nbx-f-* fra forum.css). */
+
+/* Sidens #container har overflow: hidden, som hindrer at linja blir stående øverst; flow-root
+   holder flytende elementer inne på samme måte, uten å klippe */
+html.nbx-on:is([data-nbx-side="rules"], [data-nbx-side="faq"], [data-nbx-side="ulguide"]) #container {
+  display: flow-root;
+  overflow: visible;
+}
+html:not(.nbx-on) :is(.nbx-rg-linje, .nbx-rg-kopier) { display: none; }
+
+html.nbx-on { --nbx-rg-bakgrunn: #fff; }
+html.nbx-on.nbx-tema-mork { --nbx-rg-bakgrunn: var(--bg-container); }
+
+/* Like bred som sidens bokser (div.normal og h1.normal: maks 1000 px, midtstilt) */
+html.nbx-on .nbx-rg-linje {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 1000px;
+  margin: 0 auto 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--nbx-f-linje);
+  background: var(--nbx-rg-bakgrunn);
+  text-align: left;
+}
+html.nbx-on input.nbx-rg-sok { flex: none; width: 200px; margin: 0; }
+html.nbx-on .nbx-rg-treff {
+  flex: none;
+  align-self: center;
+  font-size: 11px;
+  opacity: .7;
+  white-space: nowrap;
+}
+html.nbx-on .nbx-rg-treff:empty { display: none; }
+/* Delene brytes over flere linjer på PC; på mobil står de på én linje som kan rulles sidelengs */
+html.nbx-on nav.nbx-rg-deler {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  padding: 2px 0;
+}
+html.nbx-on a.nbx-rg-del {
+  flex: none;
+  max-width: 180px;
+  overflow: hidden;
+  padding: 3px 11px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  background: var(--nbx-f-kort);
+  color: inherit !important;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 18px;
+  text-decoration: none !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nbx-on a.nbx-rg-del:hover { background: var(--nbx-f-kort-hover); }
+html.nbx-on a.nbx-rg-del.nbx-rg-aktiv {
+  border-color: var(--nbx-f-aksent);
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-knapptekst) !important;
+  font-weight: 600;
+}
+html.nbx-on a.nbx-rg-del.nbx-rg-tom { opacity: .4; }
+
+/* Når du hopper til en del eller et punkt, havner det under linja, ikke bak den */
+html.nbx-on:is([data-nbx-side="rules"], [data-nbx-side="faq"], [data-nbx-side="ulguide"]) #content :is([id], [name], .nbx-rg-punkt) {
+  scroll-margin-top: var(--nbx-rg-hoyde, 70px);
+}
+
+/* Punktene */
+html.nbx-on .nbx-rg-punkt {
+  position: relative;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+html.nbx-on .nbx-rg-punkt + .nbx-rg-punkt { margin-top: 2px; }
+html.nbx-on .nbx-rg-punkt:hover { background: var(--nbx-f-hover); }
+html.nbx-on .nbx-rg-punkt > :is(span.headline, span[name]) { display: block; }
+html.nbx-on .nbx-rg-punkt > span[name] { margin-bottom: 3px; }
+html.nbx-on .nbx-rg-punkt > .nbx-rg-luft { display: none; }
+html.nbx-on .nbx-rg-punkt > h2:first-child { margin-top: 6px; }
+html.nbx-on .nbx-rg-punkt.nbx-rg-maal {
+  background: color-mix(in srgb, var(--nbx-f-aksent) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--nbx-f-aksent);
+}
+html.nbx-on .nbx-rg-skjult,
+html.nbx-on.nbx-rg-soker .nbx-rg-toc { display: none !important; }
+html.nbx-on ::highlight(nbx-rg-treff) { background-color: #ffd54a; color: #111; }
+
+/* Kopier lenke: synlig når du holder over punktet (alltid på mobil) */
+html.nbx-on button.nbx-rg-kopier {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: -3px 0 -3px 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .12s;
+}
+html.nbx-on .nbx-rg-punkt:hover button.nbx-rg-kopier,
+html.nbx-on button.nbx-rg-kopier:focus-visible,
+html.nbx-on.nbx-mobil button.nbx-rg-kopier { opacity: .6; }
+html.nbx-on button.nbx-rg-kopier:hover { background: var(--nbx-f-hover); opacity: 1; }
+html.nbx-on button.nbx-rg-kopier.nbx-rg-kopiert { color: var(--nbx-fs-gronn); opacity: 1; }
+html.nbx-on button.nbx-rg-kopier[data-melding]::after {
+  content: attr(data-melding);
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--nbx-f-aksent);
+  color: var(--nbx-knapptekst);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+/* Mobil: søkefeltet på én linje, delene på linja under */
+html.nbx-on.nbx-mobil .nbx-rg-linje { flex-wrap: wrap; gap: 6px 8px; }
+html.nbx-on.nbx-mobil input.nbx-rg-sok { flex: 1 1 auto; width: auto; }
+html.nbx-on.nbx-mobil nav.nbx-rg-deler {
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}

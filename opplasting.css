@@ -60,3 +60,27 @@ html.nbx-on.nbx-tema-mork form[action*="takeupload"] table.vtable td > input[nam
   font-size: inherit;
   color: inherit;
 }
+
+/* Mobil: etiketten over feltet og feltene i full bredde, i stedet for et skjema som er
+   bredere enn skjermen (navnefeltet og MediaInfo har fast bredde i sidens kode) */
+html.nbx-on.nbx-mobil[data-nbx-side="upload"] #content table.vtable:not(td table),
+html.nbx-on.nbx-mobil[data-nbx-side="upload"] #content table.vtable:not(td table) > tbody,
+html.nbx-on.nbx-mobil[data-nbx-side="upload"] #content table.vtable:not(td table) > tbody > tr,
+html.nbx-on.nbx-mobil[data-nbx-side="upload"] #content table.vtable:not(td table) > tbody > tr > :is(th, td) {
+  display: block;
+  width: auto !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+html.nbx-on.nbx-mobil[data-nbx-side="upload"] #content table.vtable:not(td table) > tbody > tr > th {
+  padding-bottom: 2px !important;
+  border-bottom: 0 !important;
+  text-align: left !important;
+}
+html.nbx-on.nbx-mobil[data-nbx-side="upload"] #content table.vtable:not(td table) :is(input[type="text"], input:not([type]), input[type="url"], textarea, select),
+html.nbx-on.nbx-mobil[data-nbx-side="upload"] #div_descr :is(.bodySource, textarea) {
+  width: 100% !important;
+  max-width: 100%;
+  float: none;
+  box-sizing: border-box;
+}
