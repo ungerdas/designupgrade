@@ -40,6 +40,18 @@
     return k;
   }
 
+  // Lista starter med sorteringslinja og kortene, som liste.js legger rett foran tabellen (og
+  // tabellen kan ligge i en rulleboks på mobil). Oppsummeringen skal stå over alt dette, ikke
+  // mellom kortene og den skjulte tabellen, der den havnet nederst.
+  function listeStart(t) {
+    let start = t.parentElement?.classList.contains('nbx-rull') ? t.parentElement : t;
+    for (let e = start.previousElementSibling; e; e = e.previousElementSibling) {
+      if (!e.matches('.nbx-sorter, .nbx-kortliste, .nbx-skjult-info, div.pager')) break;
+      start = e;
+    }
+    return start;
+  }
+
   // «Seeder n�:» → «Seeder nå:» (også «Leecher nå»)
   function overskrift() {
     for (const h of document.querySelectorAll('#content h2')) {
@@ -92,7 +104,7 @@
       if (n) kortene.push(kort('Ikke tilkoblbar', nb(n), ord(n), 'nbx-mt-advarsel'));
     }
     if (kortene.length < 2) return;
-    t.before(lag('div', 'nbx-pr-tall nbx-mt-tall', ...kortene));
+    listeStart(t).before(lag('div', 'nbx-pr-tall nbx-mt-tall', ...kortene));
   }
 
   NBX.liste.push({
