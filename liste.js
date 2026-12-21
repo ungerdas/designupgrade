@@ -865,10 +865,13 @@
     }
     return best;
   }
+  // Siden merker de fremhevede radene med torrent_hl, men dine egne opplastinger får «owner» i
+  // stedet (nbx-owner). Står de øverst med full freeleech, er de fremhevet de også.
+  const FREMHEVET = '.nbx-kort.nbx-hl, .nbx-kort.nbx-owner.nbx-har-fl';
   function samleFremhevet(liste) {
     const fremhevet = [];
     for (const k of liste.children) {
-      if (!k.matches('.nbx-kort.nbx-hl')) break;
+      if (!k.matches(FREMHEVET)) break;
       fremhevet.push(k);
     }
     if (fremhevet.length < 2) return;
