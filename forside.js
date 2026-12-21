@@ -4,7 +4,7 @@
 // (forum.js) og statistikken til venstre, kunngjøringen og avstemningen til høyre (to kolonner
 // når det er plass, ellers under hverandre). Statistikken blir nøkkeltall i små kort med
 // rekorden under, serverbelastningen en liten måler, avstemningen kompakt, og kunngjøringen et
-// kort som kan skjules til det kommer en ny. Karusellen (karusell.js) står øverst.
+// kort som kan skjules til det kommer en ny. Øverst står et søkefelt og karusellen (karusell.js).
 // Boksene flyttes, ikke kopieres, så sidens egne skript (skjul siste foruminnlegg, stemmingen)
 // virker som før, og bokser forsiden ikke kjenner, står under kolonnene i full bredde.
 // «Forsiden: Vanlig» i popupen gir sidens eget oppsett.
@@ -67,6 +67,107 @@
   };
   const tekst = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
   const skjul = (...e) => e.forEach((x) => x?.classList.add('nbx-fs-skjult'));
+
+  // ---------- Søkefeltet øverst ----------
+  // Ett søkefelt over karusellen for de samme søkene som står i sidemenyen: torrenter, ønsker,
+  // forumet og medlemmer. Skjemaet sendes som sidens egne (GET, samme adresse og feltnavn som
+  // skjemaene i sidemenyen), og torrentsøket tar også tmdb:603 og IMDb-nummer (sok.js).
+  // «/» hopper til feltet, og det du søkte i sist, huskes.
+  const OMFANG = [
+    { id: 'torrent', navn: 'Torrenter', skjema: 'Torrents', action: '/browse.php', felt: 'search', tekst: 'Søk etter torrenter …' },
+    { id: 'onske', navn: 'Ønsker', skjema: 'Ønsker', action: '/requests.php', felt: 'search', tekst: 'Søk i ønskene …' },
+    { id: 'forum', navn: 'Forum', skjema: 'Forum', action: '/forums.php', felt: 'search', tekst: 'Søk i forumet …' },
+    { id: 'medlem', navn: 'Medlemmer', skjema: 'Medlemmer', action: '/usersearch.php', felt: 'n', tekst: 'Søk etter medlemmer …' },
+  ];
+  const OMFANG_NØKKEL = 'nbx-fs-omfang';
+
+  function søkeikon() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'nbx-fs-sokikon');
+    svg.setAttribute('aria-hidden', 'true');
+    const sirkel = document.createElementNS(NS, 'circle');
+    sirkel.setAttribute('cx', '11');
+    sirkel.setAttribute('cy', '11');
+    sirkel.setAttribute('r', '7');
+    const skaft = document.createElementNS(NS, 'path');
+    skaft.setAttribute('d', 'm20 20-3.6-3.6');
+    svg.append(sirkel, skaft);
+    return svg;
+  }
+
+  function søkefelt() {
+    const form = lag('form', 'nbx-fs-sok');
+    form.method = 'get';
+    form.setAttribute('role', 'search');
+    const felt = lag('input', 'nbx-fs-sokinput');
+    felt.type = 'search';
+    felt.autocomplete = 'off';
+    felt.spellcheck = false;
+    felt.title = 'Trykk / for å hoppe hit';
+    felt.setAttribute('aria-label', 'Søk');
+    const skjulte = lag('span', 'nbx-fs-skjulte');
+    const knapp = lag('button', 'nbx-fs-sokknapp', 'Søk');
+    knapp.type = 'submit';
+    const valg = lag('div', 'nbx-fs-omfang');
+    valg.setAttribute('role', 'group');
+    valg.setAttribute('aria-label', 'Hva du søker i');
+    const knapper = OMFANG.map((o) => {
+      const b = lag('button', '', o.navn);
+      b.type = 'button';
+      b.dataset.omfang = o.id;
+      b.addEventListener('click', () => {
+        velg(o.id, true);
+        felt.focus();
+      });
+      return b;
+    });
+    valg.append(...knapper);
+    form.append(lag('div', 'nbx-fs-sokfelt', søkeikon(), felt, skjulte, valg, knapp));
+
+    // Adressen og feltnavnet hentes fra sidens eget skjema i sidemenyen når det finnes
+    function velg(id, lagre) {
+      const o = OMFANG.find((x) => x.id === id) || OMFANG[0];
+      const sidens = document.forms.namedItem(o.skjema);
+      form.action = sidens?.getAttribute('action') || o.action;
+      felt.name = sidens?.querySelector('input[type="text"]')?.name || o.felt;
+      felt.placeholder = o.tekst;
+      form.dataset.omfang = o.id;
+      skjulte.replaceChildren(...[...(sidens?.querySelectorAll('input[type="hidden"]') || [])].map((i) => i.cloneNode()));
+      for (const b of knapper) b.setAttribute('aria-pressed', String(b.dataset.omfang === o.id));
+      if (lagre) {
+        try { localStorage.setItem(OMFANG_NØKKEL, o.id); } catch { /* privat modus */ }
+      }
+    }
+    let sist = 'torrent';
+    try { sist = localStorage.getItem(OMFANG_NØKKEL) || sist; } catch { /* privat modus */ }
+    velg(sist, false);
+    // Tomt felt: ingenting sendes
+    form.addEventListener('submit', (e) => {
+      if (felt.value.trim()) return;
+      e.preventDefault();
+      felt.focus();
+    });
+    return form;
+  }
+
+  // Over karusellen (eller over kolonnene når karusellen ikke vises)
+  function settInnSøk() {
+    const forside = document.querySelector('#content > .nbx-forside');
+    if (!forside || document.querySelector('#content > .nbx-fs-sok')) return;
+    (document.querySelector('#content > .nbx-karusell') || forside).before(søkefelt());
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+      const felt = document.querySelector('.nbx-fs-sokinput');
+      if (!felt) return;
+      e.preventDefault();
+      felt.focus();
+      felt.select();
+    });
+  }
 
   // Et panel med overskrift; «hode» kan få lenker eller knapper til høyre
   function panel(klasse, tittel) {
@@ -389,6 +490,9 @@
         let bygd = false;
         if (ny) {
           try { bygd = bygg(); } catch (e) { console.warn('[Designupgrade] forsiden', e); }
+          if (bygd) {
+            try { settInnSøk(); } catch (e) { console.warn('[Designupgrade] søkefeltet', e); }
+          }
         }
         if (!bygd) root.classList.remove('nbx-forside-ny');
         ferdig(bygd);
