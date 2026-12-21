@@ -1,8 +1,9 @@
 // Designupgrade — takk-knapp på torrentsiden
 // ---------------------------------------------------------------
-// «Si takk» står ved «Last ned» øverst på torrentsiden (plakat.js) og legger igjen sidens
-// takk-smilefjes (:takk:, thankyou.gif) som en vanlig kommentar med hurtigkommentar-skjemaet,
-// akkurat som om du skrev den og trykket «Send». Takkene står blant kommentarene som alle andre.
+// «Si takk» står ved «Last ned» øverst på torrentsiden (plakat.js) og legger igjen en takk som en
+// vanlig kommentar med hurtigkommentar-skjemaet, akkurat som om du skrev den og trykket «Send».
+// Takken velges tilfeldig når du trykker (sidens smilefjes :takk:, «Takk!», «Settes pris på!» …),
+// så takkene får litt variasjon. Takkene står blant kommentarene som alle andre.
 // Har du takket for torrenten allerede (en kort takk-kommentar fra deg på siden), står det «Du har
 // takket» i stedet. På dine egne torrenter vises ikke knappen. Uten toppen fra plakat.js står
 // knappen ved lenken til .torrent-fila. Den står også ved «Send» i hurtigkommentaren.
@@ -12,7 +13,10 @@
   'use strict';
   const NBX = (globalThis.NBX = globalThis.NBX || { liste: [] });
   const PRØVE = false;
-  const TEKST = ':takk:'; // sidens smilefjes thankyou.gif
+  // :takk: er sidens smilefjes thankyou.gif
+  const TAKKER = [':takk:', ':takk: Takk!', 'Takk!', 'Takk :)', 'Tusen takk!', 'Tusen takk <3', 'Mange takk!',
+    'Takk skal du ha!', 'Takk for opplastingen!', 'Takk for deling!', 'Settes pris på!', 'Supert, takk!'];
+  const tilfeldigTakk = () => TAKKER[Math.floor(Math.random() * TAKKER.length)];
   const MAKS = 40; // lengre kommentarer er mer enn en takk
 
   const lag = (tag, klasse, ...innhold) => {
@@ -37,8 +41,9 @@
   }
 
   // Er kommentaren bare en takk? Uten sitat og kort, og enten med takk-smilefjeset (:takk:) eller
-  // med en tekst som starter med takk (smilefjes telles ikke med i lengden).
-  const TAKK_RE = /^(tusen\s+|mange\s+|stor\s+)?(takk|takker|thanks|thank\s*you|thx|tnx)\b/i;
+  // med en tekst som starter med takk, «Settes pris på» eller «Supert, takk» (smilefjes telles
+  // ikke med i lengden).
+  const TAKK_RE = /^((tusen|mange|stor)\s+)?(takk|takker|thanks|thank\s*you|thx|tnx)\b|^settes\s+((stor|veldig)\s+)?pris\s+på|^supert,?\s+takk/i;
   function erTakk(boks) {
     if (!boks || boks.querySelector('blockquote, fieldset, table, .quote, .bbquote')) return false;
     const smilefjes = !!boks.querySelector('img[src*="smilies/thankyou."], img[alt=":takk:"]');
@@ -96,10 +101,11 @@
       melding.setAttribute('role', 'status');
       const knapp = lag('button', 'nbx-takk-knapp', hjerte(), lag('span', '', 'Si takk'));
       knapp.type = 'button';
-      knapp.title = PRØVE ? 'Prøvemodus: sender ingenting' : 'Legger igjen takk-smilefjeset som kommentar';
+      knapp.title = PRØVE ? 'Prøvemodus: sender ingenting' : 'Legger igjen en takk som kommentar';
       knapp.addEventListener('click', () => {
+        const takk = tilfeldigTakk();
         if (PRØVE) {
-          melding.textContent = `Prøvemodus: ${TEKST} ville blitt sendt som kommentar. Ingenting er sendt.`;
+          melding.textContent = `Prøvemodus: «${takk}» ville blitt sendt som kommentar. Ingenting er sendt.`;
           return;
         }
         if (tekstfelt.value.trim()) {
@@ -110,7 +116,7 @@
           k.disabled = true;
           k.lastChild.textContent = 'Sender …';
         }
-        tekstfelt.value = TEKST;
+        tekstfelt.value = takk;
         if (skjema.requestSubmit) skjema.requestSubmit();
         else skjema.submit();
       });
