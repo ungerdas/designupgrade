@@ -85,3 +85,44 @@ html.nbx-on .nbx-kkort > .wrapcomment.nbx-uten-info {
   border: 1px solid var(--nbx-f-skille);
   border-radius: 8px;
 }
+
+/* ---------- Hurtigkommentaren i kommentarboksen (torrentsiden) ----------
+   Feltet står nederst i boksen med en strek over, alltid åpent. Uten kommentarer står «Ingen
+   kommentarer ennå» over feltet i en boks i samme stil. */
+html.nbx-on h1.quickreply.nbx-kb-skjult { display: none !important; }
+html.nbx-on .comments > .nbx-kb-svar {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nbx-f-skille);
+}
+html.nbx-on .comments.nbx-kb-tom > .nbx-kb-svar { margin-top: 0; padding-top: 0; border-top: 0; }
+html.nbx-on .comments > h3.nbx-kb-ingen {
+  margin: 2px 0 10px;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  text-align: left;
+  opacity: .65;
+}
+html.nbx-on .comments .nbx-kb-svar > .contentbox.quickreply.qickbox {
+  display: block !important;
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+html.nbx-on .nbx-kb-svar .qickbox > br,
+html.nbx-on .nbx-kb-svar .qickbox form > br { display: none; }
+html.nbx-on .nbx-kb-svar #extra_info:empty { display: none; }
+html.nbx-on .comments .nbx-kb-svar .contentbox.quickreply textarea[name="text"] {
+  width: 100% !important;
+  height: 90px;
+  min-height: 80px;
+  margin: 0 0 8px;
+}
