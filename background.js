@@ -1802,8 +1802,50 @@ function ryddVedBehov() {
     .catch(() => {});
 }
 
+// ---------------------------------------------------------------------------
+// Ny versjon (Chrome): Chrome-utgaven installeres upakket og oppdaterer seg ikke selv. Én gang i
+// døgnet leses oppdateringsfila Firefox bruker (updates.json på GitHub). Finnes det en nyere
+// versjon, får ikonet merket «NY», og popupen viser en lenke til zip-fila. Firefox oppdaterer
+// utvidelsen selv, så der gjøres ingenting.
+// ---------------------------------------------------------------------------
+const ER_FIREFOX = typeof globalThis.browser?.runtime?.getBrowserInfo === 'function';
+const OPPDATERINGSFIL = 'https://raw.githubusercontent.com/ungerdas/designupgrade/oppdateringer/updates.json';
+const zipLenke = (v) => `https://github.com/ungerdas/designupgrade/releases/download/v${v}/designupgrade-${v}-chrome.zip`;
+function nyereVersjon(a, b) {
+  const x = String(a).split('.').map(Number);
+  const y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+async function merkNyVersjon() {
+  const { nyVersjon } = await api.storage.local.get({ nyVersjon: null });
+  const ny = !!nyVersjon?.versjon && nyereVersjon(nyVersjon.versjon, api.runtime.getManifest().version);
+  await api.action.setBadgeText({ text: ny ? 'NY' : '' }).catch(() => {});
+  if (ny) await api.action.setBadgeBackgroundColor({ color: '#2e9e57' }).catch(() => {});
+}
+let versjonSjekket = 0;
+async function sjekkVersjon(tving = false) {
+  if (ER_FIREFOX || (!tving && Date.now() - versjonSjekket < 36e5)) return;
+  versjonSjekket = Date.now();
+  const { versjonTid } = await api.storage.local.get({ versjonTid: 0 });
+  if (tving || Date.now() - versjonTid >= 864e5) {
+    try {
+      const r = await fetch(OPPDATERINGSFIL, { cache: 'no-store' });
+      const u = r.ok ? Object.values(JSON.parse(await r.text()).addons || {})[0]?.updates?.[0] : null;
+      if (/^\d+(\.\d+){0,3}$/.test(u?.version || '')) {
+        await api.storage.local.set({ nyVersjon: { versjon: u.version, lenke: zipLenke(u.version) }, versjonTid: Date.now() });
+      }
+    } catch { /* prøver igjen neste gang */ }
+  }
+  await merkNyVersjon();
+}
+
 api.runtime.onMessage.addListener((msg, _sender, reply) => {
   ryddVedBehov();
+  sjekkVersjon().catch(() => {});
   if (msg?.type === 'spill' && (msg.navn || msg.appid)) {
     finnSpill(msg).then(reply, (e) => reply({ error: String(e) }));
     return true;
@@ -1929,3 +1971,7 @@ api.runtime.onInstalled.addListener((d) => {
   ryddGammelt(d?.previousVersion).catch(() => {}).then(() => ryddBuffer()).catch(() => {});
 });
 api.runtime.onStartup.addListener(ryddVedBehov);
+api.runtime.onStartup.addListener(() => { sjekkVersjon().catch(() => {}); });
+// Etter en ny versjon (eller første gang): sjekk med en gang, så merket forsvinner
+api.runtime.onInstalled.addListener(() => { sjekkVersjon(true).catch(() => {}); });
+sjekkVersjon().catch(() => {});

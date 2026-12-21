@@ -40,7 +40,8 @@ Installere:
 Ny versjon: last ned den nyeste …-chrome.zip fra
   https://github.com/ungerdas/designupgrade/releases
 pakk den ut over den gamle mappa og trykk «Last inn på nytt» (↻) på
-Designupgrade i chrome://extensions. Chrome-utgaven oppdaterer seg ikke selv.
+Designupgrade i chrome://extensions. Chrome-utgaven oppdaterer seg ikke selv, men
+ikonet får merket «NY» og popupen en lenke når det finnes en ny versjon.
 
 Personvern: tittel, år og IMDb-id sendes til The Movie Database (TMDB) for å
 finne plakat og handling. Ingenting sendes til utvikleren.
