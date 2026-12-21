@@ -38,9 +38,11 @@
     return m ? m[1].toLowerCase() : null;
   }
 
-  // Torrentsøket: skjemaet øverst på alle sider (id «Torrents») og søket på torrentlista.
-  // Ønsker, forum og medlemmer har egne skjemaer og røres ikke.
-  const erTorrentsøk = (form) => form.id === 'Torrents' || (NBX.side === 'browse' && !!form.querySelector('input[name="imdbsearch"]'));
+  // Torrentsøket: skjemaet i sidemenyen (id «Torrents»), søkefeltet øverst på forsiden når det
+  // søker i torrenter (forside.js) og søket på torrentlista. Ønsker, forum og medlemmer røres ikke.
+  const erTorrentsøk = (form) => form.id === 'Torrents'
+    || (form.classList.contains('nbx-fs-sok') && form.dataset.omfang === 'torrent')
+    || (NBX.side === 'browse' && !!form.querySelector('input[name="imdbsearch"]'));
 
   // Adressen til søket. Skjemaet på torrentlista tar med alt du har valgt der
   // (kategorier, døde osv.); søket øverst sender bare søket.
