@@ -7,7 +7,8 @@
 // (hele tidspunktet når du holder over). Knappene (Rediger, Rapporter …) ryddes av «Ryddig
 // innleggshode» i justeringer.js, som kjører før denne fila.
 // I «Siste kommentarer» blir hver kommentar et kort med torrenten øverst, og kommentarer
-// på samme torrent rett etter hverandre samles i ett kort.
+// på samme torrent rett etter hverandre samles i ett kort. På torrentsiden står hurtigkommentaren
+// nederst i kommentarboksen.
 
 (() => {
   'use strict';
@@ -92,8 +93,37 @@
     }
   }
 
+  // Torrentsiden: hurtigkommentaren nederst i kommentarboksen, så kommentarene og feltet for å skrive
+  // en ny står i samme boks. Feltet er alltid åpent (overskriften «Hurtigkommentar», som åpner og
+  // lukker det, skjules). Er det ingen kommentarer ennå, lages en boks i samme stil med «Ingen
+  // kommentarer ennå» over feltet. Skjemaet flyttes, så sidens eget «Send» virker som før.
+  function hurtigkommentar() {
+    const felt = document.querySelector('#content > .contentbox.quickreply.qickbox');
+    if (!felt || !felt.querySelector('form[action*="comment.php"]')) return;
+    const hode = document.querySelector('#content > h1.quickreply');
+    let boks = document.querySelector('#content > .contentbox.comments');
+    if (!boks) {
+      boks = document.createElement('div');
+      boks.className = 'contentbox comments nbx-kb-tom';
+      const ingen = [...document.querySelectorAll('#content > h3')].find((h) => /ingen kommentarer/i.test(h.textContent));
+      (ingen || hode || felt).before(boks);
+      if (ingen) {
+        ingen.classList.add('nbx-kb-ingen');
+        boks.append(ingen);
+      }
+    }
+    const svar = document.createElement('div');
+    svar.className = 'nbx-kb-svar';
+    boks.append(svar);
+    svar.append(felt);
+    hode?.classList.add('nbx-kb-skjult');
+    const ta = felt.querySelector('textarea[name="text"]');
+    if (ta && !ta.placeholder) ta.placeholder = 'Skriv en kommentar …';
+  }
+
   NBX.liste.push(
     { navn: 'Siste kommentarer som kort', sider: ['lastcomments'], kjør: kort },
     { navn: 'Kommentarer: bildet i hodet, kortere tid', sider: ['details', 'lastcomments'], kjør: kommentarer },
+    { navn: 'Hurtigkommentaren i kommentarboksen', sider: ['details'], kjør: hurtigkommentar },
   );
 })();

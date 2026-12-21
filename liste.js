@@ -1044,9 +1044,39 @@
   // IMDb-id (The Odyssey: WEB-DL og BluRay så ikke hverandre). Spør man siden selv med
   // IMDb-id-en, svarer den riktig. Mangler seksjonen og beskrivelsen har en IMDb-id, spør vi
   // på samme måte og setter seksjonen inn der siden ville hatt den (rett før peers).
+  // For en serie gir IMDb-id-en hele serien, så for en episode tas bare samme episode med, og for
+  // en sesongpakke bare samme sesong (sidens egen «Alternativer» går på navnet og viser allerede
+  // bare samme episode). Filmer og alt uten sesong i navnet tas med som før.
   // De fleste titler har bare én utgave. Svarer siden at det ikke finnes andre, huskes det i
   // 12 timer, så torrentsiden ikke spør på nytt hver gang den åpnes.
   const ALT_TOM_MS = 12 * 36e5;
+
+  // Hvilken del av en serie et navn gjelder: S04E10 → { s: 4, e: [10] }, S04E09E10 og S04E09-E10
+  // → { s: 4, e: [9, 10] }, sesongpakken S04 → { s: 4, e: [] }. Filmer, pakker med flere
+  // sesonger (S01-S05) og navn uten sesong gir null.
+  const EPISODE_RE = /\bS(\d{1,2})((?:[ ._-]?E\d{1,3})+)\b/i;
+  function delAv(navn) {
+    const t = String(navn || '');
+    if (/\bS\d{1,2}[ ._]?-[ ._]?S?\d{1,2}\b/i.test(t)) return null;
+    const m = t.match(EPISODE_RE);
+    if (m) {
+      const e = [];
+      for (const [, skille, tall] of m[2].matchAll(/([ ._-]?)E(\d{1,3})/gi)) {
+        const n = +tall;
+        if (skille === '-' && e.length) for (let i = e[e.length - 1] + 1; i < n; i++) e.push(i);
+        e.push(n);
+      }
+      return { s: +m[1], e };
+    }
+    const p = t.match(/\bS(\d{1,2})\b(?![ ._-]?E\d)/i);
+    return p ? { s: +p[1], e: [] } : null;
+  }
+  const sammeDel = (a, b) => !!a && !!b && a.s === b.s && (a.e.length ? b.e.some((x) => a.e.includes(x)) : !b.e.length);
+  const radNavn = (tr) => {
+    const a = tr.querySelector('a[title][href*="details.php?id="]') || tr.querySelector('a[href*="details.php?id="]');
+    return (a?.getAttribute('title') || a?.textContent || '').trim();
+  };
+
   async function hentAlternativer(details) {
     const finnes = () => !!details.querySelector('#getoc, a[href*="action=other"]');
     if (finnes()) return;
@@ -1066,7 +1096,11 @@
     const doc = lesSide(html);
     doc.querySelectorAll('script').forEach((s) => s.remove());
     const tabell = doc.querySelector('table.torrentTable');
-    const antall = tabell ? [...tabell.querySelectorAll('tr')].filter((tr) => tr.querySelector('a[href*="download.php"]')).length : 0;
+    const rader = tabell ? [...tabell.querySelectorAll('tr')].filter((tr) => tr.querySelector('a[href*="download.php"]')) : [];
+    const denne = delAv(details.parentElement?.querySelector(':scope > h2')?.textContent || document.title);
+    const med = denne ? rader.filter((tr) => sammeDel(denne, delAv(radNavn(tr)))) : rader;
+    for (const tr of rader) if (!med.includes(tr)) tr.remove();
+    const antall = med.length;
     if (!antall) {
       api.storage.local.set({ [nøkkel]: Date.now() }).catch(() => {});
       return;
@@ -1088,18 +1122,28 @@
     item.className = 'item';
     item.style.textAlign = 'left';
     for (const n of [...doc.body.childNodes]) item.append(document.importNode(n, true));
-    a.addEventListener('click', (e) => { // egen åpne/lukke, siden sidens skript ikke kjenner denne
-      e.preventDefault();
-      const vis = item.style.display === 'none';
-      item.style.display = vis ? '' : 'none';
-      tegn.textContent = vis ? '-' : '+';
-    });
-    tittel.append(a);
+    tittel.append(a); // åpnes og lukkes av altKlikk
     const spacer = document.createElement('li');
     spacer.className = 'spacer';
     spacer.append(document.createElement('span'));
     if (peers) peers.before(tittel, item, spacer);
     else liste.append(spacer, tittel, item);
+  }
+
+  // Åpne og lukke «Alternativer» som er satt inn av hentAlternativer (sidens skript kjenner den
+  // ikke). Lytteren står på dokumentet og ikke på lenken: lastes utvidelsen inn på nytt mens siden
+  // er åpen, står seksjonen igjen, men en lytter på selve lenken ville vært borte, og da åpnet
+  // lenken adressen den peker på i stedet.
+  function altKlikk(e) {
+    const a = e.target.closest?.('a.nbx-alt-hentet');
+    if (!a) return;
+    e.preventDefault();
+    const item = a.closest('li.title')?.nextElementSibling;
+    if (!item?.matches('li.item')) return;
+    const vis = item.style.display === 'none';
+    item.style.display = vis ? '' : 'none';
+    const tegn = a.querySelector('span');
+    if (tegn) tegn.textContent = vis ? '-' : '+';
   }
 
   NBX.liste.push({
@@ -1108,6 +1152,7 @@
     kjør() {
       const details = document.getElementById('details');
       if (!details) return;
+      document.addEventListener('click', altKlikk);
       // æøå rettes først (justeringer.js), så kortene får riktige navn
       const finn = () => details.querySelectorAll('table.torrentTable:not([data-nbx])').forEach((t) => {
         if (!erAlternativ(t)) return;
