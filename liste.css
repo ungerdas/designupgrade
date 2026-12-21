@@ -449,6 +449,59 @@ html.nbx-str-kompakt .nbx-kort .nbx-tb svg { width: 12px; height: 12px; }
 html.nbx-str-kompakt .nbx-kort.nbx-onske { grid-template-columns: 40px minmax(0, 1fr) auto; }
 html.nbx-str-kompakt .nbx-onske a.nbx-kort-plakat { width: 40px; height: 60px; }
 
+/* --- Fremhevede torrenter øverst (freeleech fra staben, liste.js samler dem): flere mindre kort
+   ved siden av hverandre. Navnet får to linjer, metalinja uten skilletegn og uten kategori,
+   rating, opplaster og alder, og språk og sjangre er borte. Tallene og «Last ned» står på en
+   egen rad under (ikonknappene er borte, så raden får plass). Antall i bredden (--nbx-fl-kol)
+   regner liste.js ut etter hvor mange det er og hvor mye plass det er. På mobil er kortene
+   allerede slik og står under hverandre. --- */
+html.nbx-on .nbx-fremhevet { display: grid; grid-template-columns: repeat(var(--nbx-fl-kol, 3), minmax(0, 1fr)); gap: 6px; }
+html.nbx-on.nbx-mobil .nbx-fremhevet { grid-template-columns: minmax(0, 1fr); }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet > .nbx-kort {
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 6px;
+  padding: 6px 8px 6px 6px;
+}
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet > .nbx-kort a.nbx-kort-plakat { width: 44px; height: 66px; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet > .nbx-kort a.nbx-kort-plakat b { font-size: 9px; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet > .nbx-kort a.nbx-kort-plakat i { display: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-midt { gap: 4px; justify-content: flex-start; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort a.nbx-kort-navn {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.3;
+}
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-meta { gap: 2px 8px; font-size: 11.5px; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-meta > * + *::before { content: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-meta > :is(.nbx-kat, .nbx-rating, .nbx-opplaster, .nbx-alder),
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-l3 { display: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-hoyre {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  padding: 0;
+}
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-tall { order: 1; flex-wrap: wrap; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-knapper { order: 2; margin-left: auto; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort .nbx-tb:is(.nbx-tb-kom, .nbx-tb-filer) { display: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort .nbx-tb { padding: 2px 6px; font-size: 11.5px; gap: 4px; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort .nbx-tb svg { width: 12px; height: 12px; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort a.nbx-ikonknapp { display: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort a.nbx-lastned { padding: 3px 9px; font-size: 12px; }
+/* Smale kort (fire i bredden): uten «Fullført», og «Last ned» som bare et ikon */
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort .nbx-tb.nbx-tb-fullf { display: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort a.nbx-lastned { gap: 0; padding: 4px 8px; font-size: 0; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort a.nbx-lastned svg { width: 15px; height: 15px; }
+
 /* --- Mini: én tett rad med det viktigste --- */
 html.nbx-str-mini :is(.nbx-kortliste, .nbx-sorter) { max-width: 820px; }
 html.nbx-str-mini .nbx-kort { grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 8px; padding: 3px 6px 3px 3px; }

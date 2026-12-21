@@ -840,8 +840,51 @@
       }
       rows.push({ el: tr, tid, q, thumb, langs, done: erOnske });
     });
+    if (kortmodus && !alternativ && !erOnske) samleFremhevet(liste);
     if (rows.length && !erOnske) følgSkjul(kortmodus ? liste : rows[0].el.parentElement, kortmodus ? liste : table);
     if (rows.length) følgRader(rows);
+  }
+
+  // Torrentene siden fremhever (lyseblå, f.eks. med freeleech fra staben) står først i lista. Er
+  // det flere enn én, samles de i et rutenett med mindre kort ved siden av hverandre (liste.css),
+  // så de ikke tar hele skjermen før resten av lista.
+  // Antall i bredden følger antallet torrenter og plassen (høyst fire, minst 260 px per kort):
+  // færrest mulig rader, men uten en halvtom siste rad når det kan unngås. 4 → 4, 5 → 3 + 2,
+  // 6 → 3 + 3, 7 → 4 + 3, 8 → 4 + 4, 9 → 3 + 3 + 3, 10 → 4 + 4 + 2. Blir kortene smale, gir
+  // klassen nbx-fl-smal en kortere rad nederst (liste.css).
+  const FL_MIN_B = 260;
+  const FL_GAP = 6;
+  function flKolonner(n, bredde) {
+    const maks = Math.max(1, Math.min(4, n, Math.floor((bredde + FL_GAP) / (FL_MIN_B + FL_GAP))));
+    let best = maks;
+    let bestPoeng = Infinity;
+    for (let k = maks; k >= 1; k--) {
+      const rader = Math.ceil(n / k);
+      const poeng = rader + (rader * k - n) / 2; // hver tomme plass i siste rad teller en halv rad
+      if (poeng < bestPoeng) { best = k; bestPoeng = poeng; }
+    }
+    return best;
+  }
+  function samleFremhevet(liste) {
+    const fremhevet = [];
+    for (const k of liste.children) {
+      if (!k.matches('.nbx-kort.nbx-hl')) break;
+      fremhevet.push(k);
+    }
+    if (fremhevet.length < 2) return;
+    const boks = document.createElement('div');
+    boks.className = 'nbx-fremhevet';
+    liste.prepend(boks);
+    boks.append(...fremhevet);
+    const tilpass = () => {
+      const bredde = boks.clientWidth;
+      if (!bredde) return;
+      const kol = flKolonner(fremhevet.length, bredde);
+      boks.style.setProperty('--nbx-fl-kol', String(kol));
+      boks.classList.toggle('nbx-fl-smal', (bredde - (kol - 1) * FL_GAP) / kol < 330);
+    };
+    tilpass();
+    new ResizeObserver(tilpass).observe(boks);
   }
 
   // Lagrede språk med en gang, plakat når kortet nærmer seg skjermen og

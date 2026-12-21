@@ -64,3 +64,22 @@ skjulBokser.forEach((b) => b.addEventListener('change', () => {
 $('skjulJulekalender').addEventListener('change', (e) => api.storage.local.set({ skjulJulekalender: e.target.checked }));
 // Karusellen øverst på torrentlista
 $('skjulKarusell').addEventListener('change', (e) => api.storage.local.set({ skjulKarusell: e.target.checked }));
+
+// Ny versjon (bare Chrome, som ikke oppdaterer utvidelsen selv). Bakgrunnen sjekker én gang i
+// døgnet og husker svaret i «nyVersjon».
+function nyereVersjon(a, b) {
+  const x = String(a).split('.').map(Number);
+  const y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+api.storage.local.get({ nyVersjon: null }).then(({ nyVersjon: n }) => {
+  if (!n?.versjon || !nyereVersjon(n.versjon, api.runtime.getManifest().version)) return;
+  $('ny-ver').textContent = 'v' + n.versjon;
+  if (n.lenke) $('ny-last-ned').href = n.lenke;
+  $('ny-versjon').hidden = false;
+}).catch(() => {});
+$('ny-utvidelser').addEventListener('click', () => { api.tabs.create({ url: 'chrome://extensions/' }).catch(() => {}); });
