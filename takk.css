@@ -1,11 +1,12 @@
 /* Designupgrade — takk-knapp ved «Last ned» øverst på torrentsiden og ved «Send» i
    hurtigkommentaren (takk.js). Øverst i samme form som «Last ned», men gjennomsiktig med et lite
    hjerte. Uten toppen fra plakat.js står knappen ved lenken til .torrent-fila. Takkene er vanlige
-   kommentarer. */
+   kommentarer. Nederst: «Takk» ved «Last ned» på kortene i torrentlistene. */
 
 html:not(.nbx-on) .nbx-takk-knapp,
 html:not(.nbx-on) .nbx-takk-gjort,
-html:not(.nbx-on) .nbx-takk-melding { display: none !important; }
+html:not(.nbx-on) .nbx-takk-melding,
+html:not(.nbx-on) .nbx-takk-liste { display: none !important; }
 
 html.nbx-on .nbx-takk-hjerte { width: 14px; height: 14px; flex: none; fill: currentColor; }
 
@@ -74,3 +75,59 @@ html.nbx-on .nbx-takk-knapp:disabled { opacity: .6; cursor: default; }
 html.nbx-on .nbx-takk-melding { display: block; margin-top: 8px; font-size: 11.5px; opacity: .85; }
 html.nbx-on .nbx-hero-foot + .nbx-takk-melding { color: #fff; }
 html.nbx-on .nbx-takk-melding:empty { display: none; }
+
+/* ---------- I torrentlistene: ved «Last ned» på kortene ----------
+   Like høy som «Last ned», men uten fyll og med et hjerte som fylles når du har takket. */
+html.nbx-on .nbx-kort .nbx-takk-liste {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 0 4px;
+  padding: 5px 10px;
+  border: 1px solid #c3ccd6;
+  border-radius: 3px;
+  background: transparent;
+  color: #496686;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+html.nbx-on .nbx-kort .nbx-takk-liste:not([data-tilstand="takket"]):hover { border-color: #496686; background: rgba(73, 102, 134, .08); }
+html.nbx-on .nbx-kort .nbx-takk-liste .nbx-takk-hjerte {
+  fill: none;
+  stroke: #e5484d;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+html.nbx-on .nbx-kort .nbx-takk-liste[data-tilstand="takket"] {
+  border-color: transparent;
+  background: none;
+  color: #7a8592;
+  cursor: default;
+}
+html.nbx-on .nbx-kort .nbx-takk-liste[data-tilstand="takket"] .nbx-takk-hjerte { fill: #e5484d; stroke: none; }
+html.nbx-on .nbx-kort .nbx-takk-liste[data-tilstand="sender"] { opacity: .65; cursor: progress; }
+html.nbx-on .nbx-kort .nbx-takk-liste[data-tilstand="feil"] { border-color: #e5484d; color: #d9443b; }
+
+/* Mørk bakgrunn (nbx-mork fra liste.js) */
+html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste { border-color: var(--border-bright, #3a4060); color: var(--text-muted, #a7aec2); }
+html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste:not([data-tilstand="takket"]):hover { border-color: var(--accent, #4e7cff); background: rgba(255, 255, 255, .05); color: var(--text-bright, #fff); }
+html.nbx-on.nbx-tema-mork.nbx-mork .nbx-kort .nbx-takk-liste { border-radius: var(--radius-sm, 3px); }
+html.nbx-on.nbx-tema-morkere.nbx-mork .nbx-kort .nbx-takk-liste { border-color: #3a3b42; color: #c9cbd1; }
+html.nbx-on.nbx-tema-morkere.nbx-mork .nbx-kort .nbx-takk-liste:not([data-tilstand="takket"]):hover { border-color: #eceef2; color: #fff; }
+html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste[data-tilstand="takket"] { border-color: transparent; background: none; color: var(--text-dim, #6c7186); }
+html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste .nbx-takk-hjerte { stroke: #ff6b7a; }
+html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste[data-tilstand="takket"] .nbx-takk-hjerte { fill: #ff6b7a; }
+html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste[data-tilstand="feil"] { border-color: #ff6b7a; color: #ff8a95; }
+
+/* Kortstørrelsene og FL-rutenettet øverst (samme størrelse som «Last ned» der) */
+html.nbx-str-kompakt .nbx-kort .nbx-takk-liste { padding: 3px 8px; font-size: 12px; }
+html.nbx-str-mini .nbx-kort .nbx-takk-liste { gap: 0; margin-left: 2px; padding: 4px 6px; font-size: 0; }
+html.nbx-str-mini .nbx-kort .nbx-takk-liste .nbx-takk-hjerte { width: 12px; height: 12px; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort .nbx-takk-liste { padding: 3px 8px; font-size: 12px; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort .nbx-takk-liste { gap: 0; padding: 4px 7px; font-size: 0; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort .nbx-takk-liste .nbx-takk-hjerte { width: 15px; height: 15px; }
+html.nbx-on.nbx-mobil .nbx-kort .nbx-takk-liste { margin-left: 2px; padding: 8px 10px; font-size: 13px; }
