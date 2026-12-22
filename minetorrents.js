@@ -3,13 +3,19 @@
 // Overskriften står med feil tegnsett i sidens kode («Seeder n�:») og rettes. Over tabellen
 // står en kort oppsummering som små kort (samme stil som profilen, profil.css): hvor mange
 // torrenter, hvor mye de er til sammen, hvor mye du har lastet opp og ned på dem, hvor mange
-// bare du seeder (eller som er uten seedere), og hvor mange du ikke er tilkoblbar på. Er lista
-// delt på flere sider, gjelder tallene siden du står på. Fanene øverst er knapper («Fanene
-// som knapper» i justeringer.js).
+// bare du seeder (eller som er uten seedere), og hvor mange du ikke er tilkoblbar på.
+// Er lista delt på flere sider, gjelder tallene alle sidene: antallet står i sidevelgeren, og
+// resten regnes ut ved å lese de andre sidene i bakgrunnen, én om gangen. Svaret huskes, og det
+// regnes ut på nytt høyst én gang i døgnet per fane (eller når du trykker «Oppdater»). Fanene
+// øverst er knapper («Fanene som knapper» i justeringer.js).
 
 (() => {
   'use strict';
   const NBX = (globalThis.NBX = globalThis.NBX || { liste: [] });
+  const api = globalThis.browser ?? globalThis.chrome;
+  const DØGN = 864e5;
+  const PAUSE = 400; // mellom sidene som leses
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const lag = (tag, klasse, ...barn) => {
     const e = document.createElement(tag);
@@ -60,16 +66,10 @@
     }
   }
 
-  function oppsummering() {
-    const t = document.querySelector('#content table.torrentTable');
-    if (!t || t.dataset.nbxMine !== undefined) return;
-    const hode = [...t.rows].find((r) => r.querySelector('th'));
-    if (!hode) return;
-    const k = {};
-    [...hode.cells].forEach((th, i) => { k[tekst(th).toLowerCase()] = i; });
-    const rader = [...t.rows].filter((r) => r !== hode && !r.querySelector('th') && r.cells.length > 3);
-    if (!rader.length) return;
-    t.dataset.nbxMine = '';
+  // Tallene for radene i én tabell. k: kolonnenavn → plass, fra tabellhodet på siden du står
+  // på (kolonnene er de samme på alle sidene i fanen).
+  function tell(t, k) {
+    const rader = [...t.rows].filter((r) => !r.querySelector('th') && r.cells.length > 3);
     const celle = (r, navn) => (navn in k ? r.cells[k[navn]] : null);
     const sum = (navn) => rader.reduce((s, r) => {
       const b = byte(tekst(celle(r, navn)));
@@ -79,32 +79,157 @@
       const c = celle(r, navn);
       return c && test(tekst(c));
     }).length;
+    return {
+      antall: rader.length,
+      str: sum('stør.'),
+      oppl: sum('oppl.'),
+      nedl: sum('nedl.'),
+      bareDu: antall('se.', (v) => parseInt(v, 10) <= 1),
+      utenSeedere: antall('se.', (v) => parseInt(v, 10) === 0),
+      ikkeTilkoblbar: antall('conn.', (v) => /^nei$/i.test(v)),
+    };
+  }
+  const legg = (a, b) => Object.fromEntries(Object.keys(a).map((x) => [x, a[x] + (b[x] || 0)]));
+
+  // Sidevelgeren: hvor mange torrenter det er i alt («801 - 853» → 853) og siste side (page=8)
+  function sidevelger() {
+    let total = 0;
+    let siste = 0;
+    for (const p of document.querySelectorAll('#content .pager')) {
+      for (const m of p.textContent.matchAll(/(\d+)\s*-\s*(\d+)/g)) total = Math.max(total, +m[2]);
+      for (const a of p.querySelectorAll('a[href*="page="]')) {
+        const n = Number(new URL(a.getAttribute('href'), location.href).searchParams.get('page'));
+        if (Number.isInteger(n) && n > siste) siste = n;
+      }
+    }
+    return { total, siste };
+  }
+
+  function når(t) {
+    const d = new Date(t);
+    const kl = d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' });
+    const idag = new Date();
+    idag.setHours(0, 0, 0, 0);
+    if (d >= idag) return `i dag kl. ${kl}`;
+    if (d >= idag.getTime() - DØGN) return `i går kl. ${kl}`;
+    return `${d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })} kl. ${kl}`;
+  }
+
+  function oppsummering() {
+    const t = document.querySelector('#content table.torrentTable');
+    if (!t || t.dataset.nbxMine !== undefined) return;
+    const hode = [...t.rows].find((r) => r.querySelector('th'));
+    if (!hode) return;
+    const k = {};
+    [...hode.cells].forEach((th, i) => { k[tekst(th).toLowerCase()] = i; });
+    const side = tell(t, k);
+    if (!side.antall) return;
+    t.dataset.nbxMine = '';
 
     // Hvilken fane: a=s (seeder), a=l (leecher), a=m (opplastet), a=b (bokmerker)
     const fane = new URL(document.querySelector('.horizontalmenu a.this')?.href || location.href).searchParams.get('a')
       || new URLSearchParams(location.search).get('a') || 's';
-    const flereSider = !!document.querySelector('#content .pager a[href*="page="]');
+    const { total, siste } = sidevelger();
+    const flereSider = siste > 0;
+    const nå = Number(new URLSearchParams(location.search).get('page')) || 0;
     const ord = (n) => (n === 1 ? 'torrent' : 'torrenter');
 
-    const kortene = [kort('Torrenter', nb(rader.length), flereSider ? 'på denne siden' : '')];
-    if ('stør.' in k) kortene.push(kort('Størrelse', størrelse(sum('stør.')), 'til sammen'));
-    if ('oppl.' in k) kortene.push(kort('Lastet opp', størrelse(sum('oppl.')), 'på disse'));
-    if ('nedl.' in k) kortene.push(kort('Lastet ned', størrelse(sum('nedl.')), 'på disse'));
-    if ('se.' in k) {
-      if (fane === 's') {
-        const n = antall('se.', (v) => parseInt(v, 10) <= 1);
-        kortene.push(kort('Bare du seeder', nb(n), ord(n)));
-      } else {
-        const n = antall('se.', (v) => parseInt(v, 10) === 0);
-        if (n || fane === 'm') kortene.push(kort('Uten seedere', nb(n), ord(n), n ? 'nbx-mt-advarsel' : ''));
+    const boks = lag('div', 'nbx-pr-tall nbx-mt-tall');
+    const status = lag('div', 'nbx-mt-status');
+    status.hidden = !flereSider;
+    listeStart(t).before(boks, status);
+
+    // alle: tallene for alle sidene (eller null; da gjelder de siden du står på)
+    function tegn(alle) {
+      const tall = alle || side;
+      const under = (tekst) => (flereSider && !alle ? 'på denne siden' : tekst);
+      const kortene = [kort('Torrenter', nb(flereSider ? Math.max(total, tall.antall) : tall.antall), flereSider ? 'totalt' : '')];
+      if ('stør.' in k) kortene.push(kort('Størrelse', størrelse(tall.str), under('til sammen')));
+      if ('oppl.' in k) kortene.push(kort('Lastet opp', størrelse(tall.oppl), under('på disse')));
+      if ('nedl.' in k) kortene.push(kort('Lastet ned', størrelse(tall.nedl), under('på disse')));
+      if ('se.' in k) {
+        if (fane === 's') {
+          kortene.push(kort('Bare du seeder', nb(tall.bareDu), under(ord(tall.bareDu))));
+        } else if (tall.utenSeedere || fane === 'm') {
+          kortene.push(kort('Uten seedere', nb(tall.utenSeedere), under(ord(tall.utenSeedere)), tall.utenSeedere ? 'nbx-mt-advarsel' : ''));
+        }
+      }
+      if ('conn.' in k && tall.ikkeTilkoblbar) {
+        kortene.push(kort('Ikke tilkoblbar', nb(tall.ikkeTilkoblbar), under(ord(tall.ikkeTilkoblbar)), 'nbx-mt-advarsel'));
+      }
+      boks.replaceChildren(...kortene);
+      boks.hidden = kortene.length < 2;
+    }
+    tegn(null);
+    if (!flereSider) return;
+
+    // ---------- Alle sidene ----------
+    // Huskes per bruker (lenken til din egen profil har ingen id, så brukernavnet brukes) og fane.
+    // En lås hindrer at to faner i nettleseren leser sidene samtidig.
+    const meg = tekst(document.querySelector('#userinfo a[href*="userdetails.php"]')).toLowerCase();
+    const hvem = new URLSearchParams(location.search).get('id') || 'meg';
+    const nøkkel = `mt:${meg}:${hvem}:${fane}`;
+    const lås = 'mt-pågår:' + nøkkel.slice(3);
+    let kjører = false;
+
+    const knapp = (tekst, fn) => {
+      const b = lag('button', 'nbx-mt-oppdater', tekst);
+      b.type = 'button';
+      b.addEventListener('click', fn);
+      return b;
+    };
+    const visFerdig = (l) => status.replaceChildren(`Gjelder alle ${nb(l.tall.antall)} torrentene · regnet ut ${når(l.tid)} · `, knapp('Oppdater', start));
+
+    async function regnUt() {
+      let tall = side;
+      let ferdig = 1;
+      const sider = siste + 1;
+      for (let n = 0; n <= siste; n++) {
+        if (n === nå) continue;
+        status.replaceChildren(`Regner ut tallene for alle ${sider} sidene … ${ferdig + 1} av ${sider}`);
+        const u = new URL(location.href);
+        u.hash = '';
+        u.searchParams.set('page', String(n));
+        const r = await fetch(u.pathname + u.search, { credentials: 'include' });
+        const tt = r.ok ? new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('#content table.torrentTable') : null;
+        if (!tt) throw new Error('fikk ikke lest side ' + (n + 1));
+        tall = legg(tall, tell(tt, k));
+        ferdig++;
+        if (ferdig < sider) await pause(PAUSE);
+      }
+      return { tid: Date.now(), sider, tall };
+    }
+
+    async function start() {
+      if (kjører) return;
+      kjører = true;
+      await api.storage.local.set({ [lås]: Date.now() }).catch(() => {});
+      try {
+        const ny = await regnUt();
+        await api.storage.local.set({ [nøkkel]: ny }).catch(() => {});
+        tegn(ny.tall);
+        visFerdig(ny);
+      } catch {
+        status.replaceChildren('Fikk ikke regnet ut tallene for alle sidene · ', knapp('Prøv igjen', start));
+      } finally {
+        kjører = false;
+        api.storage.local.remove(lås).catch(() => {});
       }
     }
-    if ('conn.' in k) {
-      const n = antall('conn.', (v) => /^nei$/i.test(v));
-      if (n) kortene.push(kort('Ikke tilkoblbar', nb(n), ord(n), 'nbx-mt-advarsel'));
-    }
-    if (kortene.length < 2) return;
-    listeStart(t).before(lag('div', 'nbx-pr-tall nbx-mt-tall', ...kortene));
+
+    api.storage.local.get([nøkkel, lås]).catch(() => ({})).then((lagret) => {
+      const forrige = lagret[nøkkel];
+      if (forrige?.tall) {
+        tegn(forrige.tall);
+        visFerdig(forrige);
+      }
+      const opptatt = typeof lagret[lås] === 'number' && Date.now() - lagret[lås] < 5 * 60e3;
+      if (opptatt) {
+        if (!forrige) status.replaceChildren('Tallene for alle sidene regnes ut i en annen fane …');
+        return;
+      }
+      if (!forrige?.tall || Date.now() - forrige.tid >= DØGN) start();
+    });
   }
 
   NBX.liste.push({

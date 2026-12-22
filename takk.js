@@ -15,9 +15,12 @@
   const NBX = (globalThis.NBX = globalThis.NBX || { liste: [] });
   const api = globalThis.browser ?? globalThis.chrome;
   const PRØVE = false;
-  // :takk: er sidens smilefjes thankyou.gif
-  const TAKKER = [':takk:', ':takk: Takk!', 'Takk!', 'Takk :)', 'Tusen takk!', 'Tusen takk <3', 'Mange takk!',
-    'Takk skal du ha!', 'Takk for opplastingen!', 'Settes pris på!', 'Supert, takk!'];
+  // :takk: er sidens smilefjes thankyou.gif («TUSEN TAKK»), så det står alene eller med noe annet
+  // enn en takk. Nye takker må kjennes igjen av TAKK_RE under (ellers ser ikke «Du har takket» dem).
+  const TAKKER = [':takk:', ':takk: Godt jobbet!', 'Takk!', 'Takk :)', 'Tusen takk!', 'Tusen takk <3',
+    'Mange takk!', 'Stor takk!', 'Hjertelig takk!', 'Kjempetakk!', 'Takk skal du ha!', 'Takk for denne!',
+    'Takk for opplastingen!', 'Takk, godt jobbet!', 'Settes pris på!', 'Supert, takk!', 'Flott, takk!',
+    'Topp, takk!', 'Herlig, tusen takk!'];
   const tilfeldigTakk = () => TAKKER[Math.floor(Math.random() * TAKKER.length)];
   const MAKS = 40; // lengre kommentarer er mer enn en takk
 
@@ -43,9 +46,9 @@
   }
 
   // Er kommentaren bare en takk? Uten sitat og kort, og enten med takk-smilefjeset (:takk:) eller
-  // med en tekst som starter med takk, «Settes pris på» eller «Supert, takk» (smilefjes telles
-  // ikke med i lengden).
-  const TAKK_RE = /^((tusen|mange|stor)\s+)?(takk|takker|thanks|thank\s*you|thx|tnx)\b|^settes\s+((stor|veldig)\s+)?pris\s+på|^supert,?\s+takk/i;
+  // med en tekst som starter med (tusen/mange/stor/hjertelig/kjempe)takk, «Settes pris på» eller
+  // «Supert, takk» (også flott, topp, herlig og nydelig). Smilefjes telles ikke med i lengden.
+  const TAKK_RE = /^((tusen|mange|stor|hjertelig|kjempe)\s*)?(takk|takker|thanks|thank\s*you|thx|tnx)\b|^settes\s+((stor|veldig)\s+)?pris\s+på|^(supert|flott|topp|herlig|nydelig),?\s+((tusen|mange)\s+)?takk/i;
   function erTakk(boks) {
     if (!boks || boks.querySelector('blockquote, fieldset, table, .quote, .bbquote')) return false;
     const smilefjes = !!boks.querySelector('img[src*="smilies/thankyou."], img[alt=":takk:"]');
