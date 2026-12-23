@@ -153,3 +153,115 @@ html.nbx-on .nbx-kb-som .nbx-kb-valg:hover { opacity: 1; }
 html.nbx-on .nbx-kb-som .nbx-kb-valg input { margin: 0; accent-color: var(--nbx-f-aksent); }
 html.nbx-on .nbx-kb-som .nbx-kb-valg:has(input:checked) { border-color: var(--nbx-f-aksent); font-weight: 600; opacity: 1; }
 html.nbx-on.nbx-mobil .nbx-kb-som { margin: 8px 0 0; }
+
+/* ---------- Formatering og smilefjes i hurtigkommentaren (kommentarer.js) ---------- */
+html:not(.nbx-on) :is(.nbx-kb-verktoy, .nbx-kb-smil) { display: none !important; }
+html.nbx-on .nbx-kb-verktoy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px;
+}
+html.nbx-on .nbx-kb-verktoy button,
+html.nbx-on .nbx-kb-smil button {
+  min-width: 28px;
+  height: 26px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 24px;
+  cursor: pointer;
+  opacity: .85;
+}
+html.nbx-on .nbx-kb-verktoy button:hover,
+html.nbx-on .nbx-kb-smil button:hover { opacity: 1; border-color: var(--nbx-f-aksent); }
+html.nbx-on .nbx-kb-verktoy button[data-tag="b"] { font-weight: 700; }
+html.nbx-on .nbx-kb-verktoy button[data-tag="i"] { font-style: italic; }
+html.nbx-on .nbx-kb-verktoy button[data-tag="u"] { text-decoration: underline; }
+html.nbx-on .nbx-kb-verktoy button[data-tag="s"] { text-decoration: line-through; }
+html.nbx-on .nbx-kb-verktoy .nbx-kb-smilknapp { font-size: 15px; }
+/* «Mer …» helt til høyre i raden, og «Legg til en kommentar» over og under kommentarene er borte */
+html.nbx-on .nbx-kb-verktoy a.nbx-kb-mer {
+  align-self: center;
+  margin-left: auto;
+  padding: 0 2px;
+  color: inherit !important;
+  font-size: 12px;
+  text-decoration: none !important;
+  opacity: .7;
+}
+html.nbx-on .nbx-kb-verktoy a.nbx-kb-mer:hover { opacity: 1; text-decoration: underline !important; }
+html.nbx-on #content > p.nbx-kb-leggtil { display: none; }
+html.nbx-on .nbx-kb-verktoy .nbx-kb-smilknapp[aria-expanded="true"] { border-color: var(--nbx-f-aksent); opacity: 1; }
+html.nbx-on .nbx-kb-smil {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 1px solid var(--nbx-f-skille);
+  border-radius: 8px;
+  font-size: 12px;
+  opacity: .95;
+}
+html.nbx-on .nbx-kb-smil[hidden] { display: none; }
+html.nbx-on .nbx-kb-smil button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 2px;
+  border-color: transparent;
+}
+html.nbx-on .nbx-kb-smil button img { display: block; max-width: 64px; max-height: 28px; }
+
+/* ---------- «Svar» på kommentarene: samme knapp som de andre i hodet (justeringer.css) ---------- */
+html:not(.nbx-on) .nbx-svar { display: none !important; }
+
+/* ---------- Nye kommentarer på dine torrenter (kortene i torrentlistene) ---------- */
+html:not(.nbx-on) .nbx-ny-kom { display: none; }
+html.nbx-on .nbx-kort .nbx-tb.nbx-tb-nykom {
+  border-color: var(--nbx-f-aksent, #3d7cc9) !important;
+  color: var(--nbx-f-aksent, #3d7cc9) !important;
+  opacity: 1 !important;
+}
+html.nbx-on .nbx-kort .nbx-tb-nykom .nbx-ny-kom {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--nbx-f-aksent, #3d7cc9);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+}
+html.nbx-on.nbx-tema-morkere .nbx-kort .nbx-tb-nykom .nbx-ny-kom { color: #0b0c0f; }
+
+/* ---------- Plakat i kortene i «Siste kommentarer» (bildet fra liste.js) ---------- */
+html:not(.nbx-on) a.nbx-kk-plakat { display: none !important; }
+html.nbx-on .nbx-kliste > .nbx-kkort.nbx-kk-med-plakat {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  column-gap: 14px;
+}
+html.nbx-on .nbx-kkort.nbx-kk-med-plakat > :not(.nbx-kk-plakat) { grid-column: 2; }
+html.nbx-on .nbx-kkort > a.nbx-kk-plakat {
+  grid-column: 1;
+  grid-row: 1 / span 60;
+  align-self: start;
+  width: 52px;
+  height: 78px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--nbx-f-skille);
+}
+html.nbx-on .nbx-kkort > a.nbx-kk-plakat img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.nbx-on.nbx-mobil .nbx-kliste > .nbx-kkort.nbx-kk-med-plakat { grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; }
+html.nbx-on.nbx-mobil .nbx-kkort > a.nbx-kk-plakat { width: 40px; height: 60px; }

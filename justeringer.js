@@ -560,17 +560,58 @@
         }
         // Nye torrenter: sidens skript lar «Torrents» blinke blått (bakgrunnen i style-attributtet
         // skifter) til du har sett på lista. Det lignet på markeringen av siden du er på, så her
-        // vises det i stedet som en liten prikk som pulserer (justeringer.css). Klassen følger
-        // sidens eget blink: den kommer når blinket starter og går når det stoppes.
+        // vises det i stedet som et lite merke som pulserer (justeringer.css), med antallet nye
+        // torrenter. Klassen følger sidens eget blink: den kommer når blinket starter og går når det
+        // stoppes. Antallet hentes fra det samme lille svaret siden selv bruker (ajax.php?a=new),
+        // bare mens det er nye torrenter, og på nytt hvert 5. minutt mens fanen er synlig. Det huskes
+        // i 2 minutter i fanen, så det ikke hentes for hver side du åpner.
         const torrents = meny.querySelector('li.browseLink > a');
         if (torrents) {
           const li = torrents.parentElement;
+          const HUSKET = 'nbxNyeTorrenter';
+          let tellTid = 0;
+          const antallNye = async () => {
+            try {
+              const h = JSON.parse(sessionStorage.getItem(HUSKET) || 'null');
+              if (h && Date.now() - h.t < 2 * 60 * 1000) return h.n;
+            } catch { /* hentes på nytt */ }
+            const r = await fetch('/ajax.php?a=new', { credentials: 'include', cache: 'no-store' });
+            const n = r.ok ? parseInt((await r.text()).trim(), 10) : NaN;
+            if (n > 0) {
+              try { sessionStorage.setItem(HUSKET, JSON.stringify({ n, t: Date.now() })); } catch { /* hentes neste gang */ }
+            }
+            return n;
+          };
+          const tell = async () => {
+            clearTimeout(tellTid);
+            if (!li.classList.contains('nbx-meny-nytt')) return;
+            if (document.visibilityState === 'visible') {
+              try {
+                const n = await antallNye();
+                if (li.classList.contains('nbx-meny-nytt') && n > 0) {
+                  torrents.dataset.nbxNye = n > 99 ? '99+' : String(n);
+                  torrents.title = `${n} ${n === 1 ? 'ny torrent' : 'nye torrenter'} siden sist du så på lista`;
+                }
+              } catch { /* prikken står som før */ }
+            }
+            tellTid = setTimeout(tell, 5 * 60 * 1000);
+          };
+          // På torrentlista er de nye sett, så tallet fra før gjelder ikke lenger
+          if (side === 'browse') {
+            try { sessionStorage.removeItem(HUSKET); } catch { /* ingenting husket */ }
+          }
           const sjekk = () => {
             const nytt = /background-color/i.test(torrents.getAttribute('style') || '');
             if (li.classList.contains('nbx-meny-nytt') === nytt) return;
             li.classList.toggle('nbx-meny-nytt', nytt);
             if (nytt) torrents.dataset.nbxTittel = torrents.title || '';
             torrents.title = nytt ? 'Nye torrenter siden sist du så på lista' : (torrents.dataset.nbxTittel || '');
+            if (nytt) {
+              tell();
+            } else {
+              clearTimeout(tellTid);
+              delete torrents.dataset.nbxNye;
+            }
           };
           new MutationObserver(sjekk).observe(torrents, { attributes: true, attributeFilter: ['style'] });
           sjekk();

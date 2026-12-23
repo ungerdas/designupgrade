@@ -453,8 +453,10 @@ html.nbx-str-kompakt .nbx-onske a.nbx-kort-plakat { width: 40px; height: 60px; }
    ved siden av hverandre. Navnet får to linjer, metalinja uten skilletegn og uten kategori,
    rating, opplaster og alder, og språk og sjangre er borte. Tallene og «Last ned» står på en
    egen rad under (ikonknappene er borte, så raden får plass). Antall i bredden (--nbx-fl-kol)
-   regner liste.js ut etter hvor mange det er og hvor mye plass det er. På mobil er kortene
-   allerede slik og står under hverandre. --- */
+   regner liste.js ut etter hvor mange det er og hvor mye plass det er. Med god plass (én eller to
+   i bredden, nbx-fl-romslig) er kategori, rating, opplaster, alder, språk, sjangre, kommentarer og
+   filer med som på de vanlige kortene, og plakaten er litt større. På mobil er kortene allerede
+   slik og står under hverandre. --- */
 html.nbx-on .nbx-fremhevet { display: grid; grid-template-columns: repeat(var(--nbx-fl-kol, 3), minmax(0, 1fr)); gap: 6px; }
 html.nbx-on.nbx-mobil .nbx-fremhevet { grid-template-columns: minmax(0, 1fr); }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet > .nbx-kort {
@@ -477,10 +479,10 @@ html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort a.nbx-kort-navn {
   font-size: 13px;
   line-height: 1.3;
 }
-html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-meta { gap: 2px 8px; font-size: 11.5px; }
-html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-meta > * + *::before { content: none; }
-html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-meta > :is(.nbx-kat, .nbx-rating, .nbx-opplaster, .nbx-alder),
-html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-l3 { display: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet:not(.nbx-fl-romslig) .nbx-kort-meta { gap: 2px 8px; font-size: 11.5px; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet:not(.nbx-fl-romslig) .nbx-kort-meta > * + *::before { content: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet:not(.nbx-fl-romslig) .nbx-kort-meta > :is(.nbx-kat, .nbx-rating, .nbx-opplaster, .nbx-alder),
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet:not(.nbx-fl-romslig) .nbx-kort-l3 { display: none; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-hoyre {
   grid-column: 1 / -1;
   flex-direction: row;
@@ -492,11 +494,14 @@ html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-hoyre {
 }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-tall { order: 1; flex-wrap: wrap; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort-knapper { order: 2; margin-left: auto; }
-html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort .nbx-tb:is(.nbx-tb-kom, .nbx-tb-filer) { display: none; }
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet:not(.nbx-fl-romslig) .nbx-kort .nbx-tb:is(.nbx-tb-kom, .nbx-tb-filer) { display: none; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort .nbx-tb { padding: 2px 6px; font-size: 11.5px; gap: 4px; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort .nbx-tb svg { width: 12px; height: 12px; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort a.nbx-ikonknapp { display: none; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort a.nbx-lastned { padding: 3px 9px; font-size: 12px; }
+/* Kort med god plass: større plakat (ikke i de tette visningene) */
+html.nbx-on:not(.nbx-mobil, .nbx-str-kompakt, .nbx-str-mini) .nbx-fremhevet.nbx-fl-romslig > .nbx-kort { grid-template-columns: 52px minmax(0, 1fr); }
+html.nbx-on:not(.nbx-mobil, .nbx-str-kompakt, .nbx-str-mini) .nbx-fremhevet.nbx-fl-romslig > .nbx-kort a.nbx-kort-plakat { width: 52px; height: 78px; }
 /* Smale kort (fire i bredden): uten «Fullført», og «Last ned» som bare et ikon */
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort .nbx-tb.nbx-tb-fullf { display: none; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort a.nbx-lastned { gap: 0; padding: 4px 8px; font-size: 0; }
