@@ -126,3 +126,30 @@ html.nbx-on .comments .nbx-kb-svar .contentbox.quickreply textarea[name="text"] 
   min-height: 80px;
   margin: 0 0 8px;
 }
+
+/* «Kommenter som» ved «Send» på dine egne torrenter: navnet ditt eller «Uploader (anonymt)»
+   (kommentarer.js). Valgene er de samme som på siden «Legg til en kommentar». */
+html:not(.nbx-on) .nbx-kb-som { display: none !important; }
+html.nbx-on .nbx-kb-som {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  font-size: 12px;
+  vertical-align: middle;
+}
+html.nbx-on .nbx-kb-som .nbx-kb-valg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--nbx-f-kant);
+  border-radius: 999px;
+  opacity: .8;
+  cursor: pointer;
+}
+html.nbx-on .nbx-kb-som .nbx-kb-valg:hover { opacity: 1; }
+html.nbx-on .nbx-kb-som .nbx-kb-valg input { margin: 0; accent-color: var(--nbx-f-aksent); }
+html.nbx-on .nbx-kb-som .nbx-kb-valg:has(input:checked) { border-color: var(--nbx-f-aksent); font-weight: 600; opacity: 1; }
+html.nbx-on.nbx-mobil .nbx-kb-som { margin: 8px 0 0; }
