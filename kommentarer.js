@@ -8,7 +8,8 @@
 // innleggshode» i justeringer.js, som kjører før denne fila.
 // I «Siste kommentarer» blir hver kommentar et kort med torrenten øverst, og kommentarer
 // på samme torrent rett etter hverandre samles i ett kort. På torrentsiden står hurtigkommentaren
-// nederst i kommentarboksen.
+// nederst i kommentarboksen, og på dine egne torrenter kan du velge å kommentere som «Uploader
+// (anonymt)» rett ved «Send».
 
 (() => {
   'use strict';
@@ -121,9 +122,87 @@
     if (ta && !ta.placeholder) ta.placeholder = 'Skriv en kommentar …';
   }
 
+  // Dine egne torrenter: velg om kommentaren skal stå med navnet ditt eller som «Uploader (anonymt)»
+  // rett ved «Send». Anonymt er valgt fra start. Ellers finnes valget bare på siden «Legg til en kommentar»
+  // (comment.php?action=add&tid=…). Den siden hentes i bakgrunnen, og valgene der (samme navn og
+  // verdier) settes inn i hurtigkommentaren, så skjemaet sendes akkurat som fra den siden.
+  const rens = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  function opplaster() {
+    for (const ul of document.querySelectorAll('#details .ulTable ul')) {
+      const li = ul.querySelectorAll(':scope > li');
+      if (/^opplaster/i.test(rens(li[0]?.textContent))) return rens(li[1]?.querySelector('a[href*="userdetails"]')?.textContent || li[1]?.textContent);
+    }
+    return '';
+  }
+  // Teksten ved et valg på siden: foran det (navnet ditt, «Uploader (anonymt)») eller etter det
+  function teksten(r, retning) {
+    let t = '';
+    for (let n = r[retning]; n && !(n.nodeType === Node.ELEMENT_NODE && n.matches('input, select, textarea')); n = n[retning]) {
+      t = retning === 'previousSibling' ? `${n.textContent || ''} ${t}` : `${t} ${n.textContent || ''}`;
+    }
+    return rens(t.replace(/kommentar\s+gitt\s+av\s*:?/i, ''));
+  }
+  async function kommenterSom() {
+    const form = document.querySelector('form[action*="comment.php?action=add"]');
+    const tid = form?.querySelector('input[name="tid"]')?.value;
+    const send = form?.querySelector('input[type="submit"], button[type="submit"]');
+    if (!form || !send || !/^\d+$/.test(tid || '') || form.querySelector('.nbx-kb-som, input[type="radio"]')) return;
+    const meg = rens(document.querySelector('#userinfo a[href*="userdetails.php"]')?.textContent);
+    const opp = opplaster();
+    if (!meg || !(opp.toLowerCase() === meg.toLowerCase() || /anonym/i.test(opp))) return;
+    let side = null;
+    try {
+      const r = await fetch(`/comment.php?action=add&tid=${tid}`, { credentials: 'include' });
+      if (r.ok) side = new DOMParser().parseFromString(await r.text(), 'text/html');
+    } catch {
+      side = null;
+    }
+    const full = side?.querySelector('form[action*="comment.php"]');
+    const radioer = [...(full?.querySelectorAll('input[type="radio"][name]') || [])];
+    if (radioer.length < 2 || form.querySelector('.nbx-kb-som')) return;
+    // Står tekstene foran valgene (som på siden: «Kommentar gitt av: <navn> ◉ Uploader (anonymt) ○»)
+    // eller etter dem?
+    const retning = teksten(radioer[0], 'previousSibling') ? 'previousSibling' : 'nextSibling';
+    const ta = form.querySelector('textarea[name="text"]');
+    const vanlig = ta?.placeholder || 'Skriv en kommentar …';
+    const valg = document.createElement('span');
+    valg.className = 'nbx-kb-som';
+    valg.append(document.createTextNode('Kommenter som'));
+    const knapper = radioer.map((r, i) => {
+      const navn = teksten(r, retning) || (i === 0 ? meg : 'Uploader (anonymt)');
+      const kopi = document.createElement('input');
+      kopi.type = 'radio';
+      kopi.name = r.name;
+      kopi.value = r.value;
+      kopi.checked = r.checked;
+      kopi.dataset.anonym = String(/anonym|uploader/i.test(navn));
+      const etikett = document.createElement('label');
+      etikett.className = 'nbx-kb-valg';
+      etikett.append(kopi, document.createTextNode(navn));
+      valg.append(etikett);
+      return kopi;
+    });
+    // «Uploader (anonymt)» er valgt fra start; navnet ditt velger du selv
+    const anonym = knapper.find((k) => k.dataset.anonym === 'true');
+    if (anonym) anonym.checked = true;
+    else if (!knapper.some((k) => k.checked)) knapper[0].checked = true;
+    // Skjulte felt fra siden som hurtigkommentaren ikke har fra før
+    for (const h of full.querySelectorAll('input[type="hidden"][name]')) {
+      if (!form.querySelector(`[name="${CSS.escape(h.name)}"]`)) form.append(h.cloneNode());
+    }
+    const oppdater = () => {
+      const anonym = knapper.find((k) => k.checked)?.dataset.anonym === 'true';
+      if (ta) ta.placeholder = anonym ? 'Skriv en kommentar som Uploader (anonymt) …' : vanlig;
+    };
+    valg.addEventListener('change', oppdater);
+    send.after(valg);
+    oppdater();
+  }
+
   NBX.liste.push(
     { navn: 'Siste kommentarer som kort', sider: ['lastcomments'], kjør: kort },
     { navn: 'Kommentarer: bildet i hodet, kortere tid', sider: ['details', 'lastcomments'], kjør: kommentarer },
     { navn: 'Hurtigkommentaren i kommentarboksen', sider: ['details'], kjør: hurtigkommentar },
+    { navn: 'Kommenter som «Uploader (anonymt)» på egne torrenter', sider: ['details'], kjør: () => kommenterSom().catch(() => {}) },
   );
 })();
