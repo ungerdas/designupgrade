@@ -15,6 +15,16 @@ Fra og med versjon 3.11.0 oppdaterer Firefox utvidelsen av seg selv når det kom
 
 Tittel, år, IMDb-id og TMDB-id sendes til The Movie Database for å finne riktig plakat og handling, og for å gjøre en TMDB-id om til IMDb-id når du søker. For musikk sendes artist og albumtittel til Deezer, og til MusicBrainz når Deezer ikke har albumet. For lydbøker og e-bøker sendes forfatter og tittel til Nasjonalbiblioteket, og for spill sendes tittelen fra releasenavnet (eller Steam-id-en fra en Steam-lenke i beskrivelsen) til Steam-butikken. For podkaster sendes podkastens navn fra releasenavnet til Apples podkastsøk (iTunes), og på torrentsiden også Apples id for podkasten, for å finne episoden og podkastens beskrivelse. Finnes ikke podkasten hos Apple, slås navnet opp hos PodMe, og på torrentsiden hentes podkastens side der for å finne episoden. Releaser fra Podimo slås først opp i Podimos oversikt over norske podkaster, og podkastens side hos Podimo hentes for å finne omslag, beskrivelse og episoden. Ingenting sendes til utvikleren, og det er ingen sporing.
 
+## Slik er koden delt opp
+
+| Mappe | Innhold |
+| --- | --- |
+| [`js/`](js) | Én fil per side eller funksjon. `justeringer.js` starter resten, og `background.js` gjør oppslagene hos TMDB, Deezer, Steam og de andre. |
+| [`css/`](css) | Stilene, med samme navn som fila i `js/`. `tema-mork.css` er mørk modus. |
+| [`popup/`](popup) | Vinduet bak D+-ikonet: av/på, visning og TMDB-nøkkel. |
+| [`icons/`](icons) | Ikonene og TMDB-logoen. |
+| [`tools/`](tools) | `lag-utgave.py` bygger utgavene for Firefox og Chrome. |
+
 ---
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

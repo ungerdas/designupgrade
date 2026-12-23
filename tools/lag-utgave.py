@@ -12,18 +12,20 @@ GitHub (publiser.yml) kjører den slik:
   → også en utpakket kopi i bygg/, som web-ext signerer hos AMO
 
 Utgaven er lik mappa, bortsett fra:
-  • koden mellom «UTVIKLING START» og «UTVIKLING SLUTT» i background.js
+  • koden mellom «UTVIKLING START» og «UTVIKLING SLUTT» i js/background.js
     (automatisk omlasting fra mappen) er fjernet,
   • tillatelsen «alarms» (som bare den trengte) er fjernet fra manifest.json, og
   • med --update-url får manifestet adressen Firefox sjekker for oppdateringer.
-Med: bare filene utvidelsen bruker (ikke arkiv/, dist/, tools/, LES-MEG osv.).
+Med: manifest.json og filene i css/, icons/, js/ og popup/ (ikke arkiv/, dist/, tools/ osv.).
+Alle filene i css/ og js/ må stå i manifest.json, ellers stopper den, så ingen blir glemt.
 """
 import argparse, json, pathlib, re, shutil, sys, zipfile
 
 ROT = pathlib.Path(__file__).resolve().parent.parent
-MED = ['manifest.json', 'background.js', 'justeringer.js', 'justeringer.css', 'tema-mork.css', 'plakat.js', 'plakat.css',
-       'liste.js', 'liste.css', 'karusell.js', 'karusell.css', 'mobil.js', 'mobil.css', 'forum.js', 'forum.css', 'forside.js', 'forside.css', 'kommentarer.js', 'kommentarer.css', 'staben.js', 'staben.css', 'profil.js', 'profil.css', 'opplasting.js', 'opplasting.css', 'stabsverktoy.js', 'stabsverktoy.css', 'minetorrents.js', 'minetorrents.css', 'innboks.js', 'innboks.css', 'varsler.js', 'varsler.css', 'poeng.js', 'poeng.css', 'regler.js', 'regler.css', 'avstemning.js', 'avstemning.css', 'logg.js', 'logg.css', 'takk.js', 'takk.css', 'sok.js', 'sok.css', 'feil.js', 'popup.html', 'popup.js']
-MAPPER = ['icons']
+# Mappene utvidelsen består av, og filtypene som blir med fra hver av dem
+MAPPER = {'css': {'.css'}, 'icons': {'.png', '.svg'}, 'js': {'.js'}, 'popup': {'.html', '.js'}}
+BAKGRUNN = 'js/background.js'
+MORK = 'css/tema-mork.css'
 
 
 CHROME_LES_MEG = """Designupgrade {versjon} for Google Chrome
@@ -52,15 +54,42 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 def til_chrome(manifest):
     """Chrome bruker en service worker i stedet for bakgrunnsskript, og kjenner ikke Firefox-nøklene."""
-    manifest['background'] = {'service_worker': 'background.js'}
+    manifest['background'] = {'service_worker': BAKGRUNN}
     manifest.pop('browser_specific_settings', None)
     manifest['minimum_chrome_version'] = '120'
     return manifest
 
 
+def filene():
+    """Stiene til filene i utgaven, utenom manifest.json."""
+    return [f.relative_to(ROT).as_posix() for mappe, typer in MAPPER.items()
+            for f in sorted((ROT / mappe).rglob('*')) if f.is_file() and f.suffix in typer]
+
+
+def sjekk(manifest, stier):
+    """Filene i css/ og js/ skal være de samme som manifest.json laster."""
+    laster = {*manifest['background']['scripts'], manifest['action']['default_popup']}
+    for c in manifest['content_scripts']:
+        laster.update(c.get('css', []), c.get('js', []))
+    feil = [f'  finnes ikke: {s}' for s in sorted(laster - set(stier))]
+    feil += [f'  står ikke i manifest.json: {s}' for s in stier if s.startswith(('css/', 'js/')) and s not in laster]
+    if feil:
+        sys.exit('manifest.json og mappene stemmer ikke overens:\n' + '\n'.join(feil))
+
+
+def uten_utvikling(kode):
+    """Fjerner den automatiske omlastingen, som bare trengs under utvikling."""
+    ny, n = re.subn(r'// --- UTVIKLING START.*?// --- UTVIKLING SLUTT ---\n?', '', kode, flags=re.S)
+    if n != 1:
+        sys.exit(f'Fant ikke UTVIKLING START/SLUTT i {BAKGRUNN}')
+    return ny
+
+
 def innhold(update_url, chrome=False):
     """Gir (sti, bytes) for hver fil i utgaven."""
     manifest = json.loads((ROT / 'manifest.json').read_text(encoding='utf-8'))
+    stier = filene()
+    sjekk(manifest, stier)
     manifest['permissions'] = [p for p in manifest.get('permissions', []) if p != 'alarms']
     if chrome:
         if update_url:
@@ -70,22 +99,14 @@ def innhold(update_url, chrome=False):
         if not update_url.startswith('https://'):
             sys.exit('--update-url må starte med https://')
         manifest['browser_specific_settings']['gecko']['update_url'] = update_url
-    bakgrunn = (ROT / 'background.js').read_text(encoding='utf-8')
-    bakgrunn, n = re.subn(r'// --- UTVIKLING START.*?// --- UTVIKLING SLUTT ---\n?', '', bakgrunn, flags=re.S)
-    if n != 1:
-        sys.exit('Fant ikke UTVIKLING START/SLUTT i background.js')
-    filer = [('manifest.json', (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode('utf-8')),
-             ('background.js', bakgrunn.encode('utf-8'))]
-    for navn in MED:
-        if navn not in ('manifest.json', 'background.js'):
-            data = (ROT / navn).read_bytes()
-            if chrome and navn == 'tema-mork.css':
-                data = chrome_tema(data.decode('utf-8')).encode('utf-8')
-            filer.append((navn, data))
-    for mappe in MAPPER:
-        for f in sorted((ROT / mappe).rglob('*')):
-            if f.is_file():
-                filer.append((f.relative_to(ROT).as_posix(), f.read_bytes()))
+    filer = [('manifest.json', (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))]
+    for sti in stier:
+        data = (ROT / sti).read_bytes()
+        if sti == BAKGRUNN:
+            data = uten_utvikling(data.decode('utf-8')).encode('utf-8')
+        elif chrome and sti == MORK:
+            data = chrome_tema(data.decode('utf-8')).encode('utf-8')
+        filer.append((sti, data))
     if chrome:
         filer.append(('LES-MEG.txt', CHROME_LES_MEG.format(versjon=manifest['version']).encode('utf-8')))
     return manifest['version'], filer
