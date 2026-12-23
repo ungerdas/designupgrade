@@ -296,3 +296,19 @@ html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.nbx-meny-nytt > a::af
 @media (prefers-reduced-motion: reduce) {
   html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.nbx-meny-nytt > a::after { animation: none; }
 }
+/* Med antallet nye torrenter (justeringer.js) blir prikken et lite tall */
+html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.nbx-meny-nytt > a[data-nbx-nye]::after {
+  content: attr(data-nbx-nye);
+  width: auto;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+html.nbx-on.nbx-tema-morkere:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li.nbx-meny-nytt > a[data-nbx-nye]::after { color: #0b0c0f; }

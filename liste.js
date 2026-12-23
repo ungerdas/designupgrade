@@ -253,6 +253,29 @@
     }
   }
 
+  // Plakat for én torrent utenfor torrentlistene, f.eks. i «Siste kommentarer» (kommentarer.js).
+  // Typen gjettes fra releasenavnet, og en TMDB-id lært tidligere brukes først, som på kortene.
+  // Svarer om det blir forsøkt (bare filmer og serier). Bildet legges i thumb når den nærmer seg
+  // skjermen.
+  function plakatFor(thumb, { tid, navn }) {
+    const n = gjettType(String(navn || ''));
+    if (!n.kind || n.title.length < 2) return false;
+    const q = { title: n.title, year: n.year, kind: n.kind, språk: språkFraNavn(navn) };
+    const nær = new IntersectionObserver(async (e) => {
+      if (!e.some((x) => x.isIntersecting)) return;
+      nær.disconnect();
+      if (/^\d+$/.test(String(tid || ''))) {
+        const kjent = await api.storage.local.get(`k:${tid}`).catch(() => ({}));
+        const tm = String(kjent[`k:${tid}`] || '').match(/^(movie|tv)\/(\d{1,9})$/);
+        if (tm) q.tmdb = { kind: tm[1], id: tm[2] };
+      }
+      wantPoster(q, thumb);
+    }, { rootMargin: '600px 0px' });
+    nær.observe(thumb);
+    return true;
+  }
+  NBX.plakatFor = plakatFor;
+
   // ---------- Stor plakat når musa holdes over plakaten ----------
   let storPlakat = null;
   let visTimer = 0;
@@ -262,7 +285,7 @@
     storPlakat = null;
   }
   document.addEventListener('mouseover', (e) => {
-    const a = e.target.closest?.('a.nbx-kort-plakat[data-stor], a.nbx-thumb[data-stor]');
+    const a = e.target.closest?.('a.nbx-kort-plakat[data-stor], a.nbx-thumb[data-stor], a.nbx-kk-plakat[data-stor]');
     if (!a || !document.documentElement.classList.contains('nbx-on')) return;
     clearTimeout(visTimer);
     visTimer = setTimeout(() => {
@@ -285,7 +308,7 @@
     }, 250);
   });
   document.addEventListener('mouseout', (e) => {
-    if (e.target.closest?.('a.nbx-kort-plakat[data-stor], a.nbx-thumb[data-stor]')) skjulStor();
+    if (e.target.closest?.('a.nbx-kort-plakat[data-stor], a.nbx-thumb[data-stor], a.nbx-kk-plakat[data-stor]')) skjulStor();
   });
   addEventListener('scroll', skjulStor, { passive: true });
 
@@ -884,7 +907,10 @@
       if (!bredde) return;
       const kol = flKolonner(fremhevet.length, bredde);
       boks.style.setProperty('--nbx-fl-kol', String(kol));
-      boks.classList.toggle('nbx-fl-smal', (bredde - (kol - 1) * FL_GAP) / kol < 330);
+      const kolBredde = (bredde - (kol - 1) * FL_GAP) / kol;
+      boks.classList.toggle('nbx-fl-smal', kolBredde < 330);
+      // Én eller to i bredden: plass til det meste fra de vanlige kortene (liste.css)
+      boks.classList.toggle('nbx-fl-romslig', kolBredde >= 480);
     };
     tilpass();
     new ResizeObserver(tilpass).observe(boks);
