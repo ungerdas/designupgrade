@@ -297,6 +297,46 @@ async function tmdbEpisode(msg) {
   return data;
 }
 
+// Trailer og neste episode, til torrentsiden (plakat.js). Ett kall når siden åpnes. Neste episode
+// flytter seg, så serier spørres på nytt etter tolv timer. For filmer holder det med én gang i uka.
+const VIDEO_SPRÅK = 'nb,nn,no,da,sv,en,fi,is,de,fr,es,it,ja,ko,null';
+function velgTrailer(videoer, orig, sesong) {
+  const poeng = (v) => {
+    let p = v.type === 'Trailer' ? 20 : 0;
+    p += /^(no|nb|nn)$/.test(v.språk) ? 9 : v.språk === 'en' || (v.språk === orig && /^(da|sv)$/.test(orig)) ? 6 : v.språk === orig ? 3 : 0;
+    if (v.offisiell) p += 2;
+    const s = v.navn.match(/\b(?:season|sesong|series|säsong|sæson)\s*0?(\d{1,2})\b/i);
+    if (sesong && s) p += Number(s[1]) === sesong ? 12 : -12;
+    return p;
+  };
+  return videoer.map((v) => [poeng(v), v]).sort((a, b) => b[0] - a[0] || String(b[1].t).localeCompare(String(a[1].t)))[0]?.[1].key || '';
+}
+async function tmdbEkstra(msg) {
+  const ref = tmdbRef(msg);
+  if (!ref) return { source: 'none' };
+  const key = await getKey();
+  if (!key) return { source: 'nokey' };
+  const cacheKey = `x:${ref.kind}:${ref.id}`;
+  const cached = (await api.storage.local.get(cacheKey))[cacheKey];
+  let data = cached && Date.now() - cached.t < (ref.kind === 'tv' ? 12 * 36e5 : 7 * 864e5) ? cached.data : null;
+  if (!data) {
+    let d;
+    try {
+      d = await tmdb(`/${ref.kind}/${ref.id}`, key, { language: 'nb-NO', append_to_response: 'videos', include_video_language: VIDEO_SPRÅK });
+    } catch { return { source: 'none' }; }
+    const n = d.next_episode_to_air;
+    data = {
+      orig: d.original_language || '',
+      videoer: (d.videos?.results || [])
+        .filter((v) => v.site === 'YouTube' && /^(Trailer|Teaser)$/.test(v.type) && /^[\w-]{6,20}$/.test(v.key))
+        .map((v) => ({ key: v.key, navn: String(v.name || ''), type: v.type, språk: v.iso_639_1 || '', offisiell: !!v.official, t: v.published_at || '' })).slice(0, 25),
+      neste: n && /^\d{4}-\d{2}-\d{2}$/.test(n.air_date || '') ? { s: n.season_number, e: n.episode_number, dato: n.air_date } : null,
+    };
+    await api.storage.local.set({ [cacheKey]: { t: Date.now(), data } });
+  }
+  return { source: 'tmdb', trailer: velgTrailer(data.videoer, data.orig, Number(msg.sesong) || 0), neste: data.neste };
+}
+
 // Søk med TMDB-id: hva id-en er (film og/eller serie) og hvilken IMDb-id den har.
 // Uten type slås begge opp, siden film og serie har hver sin nummerserie.
 async function finnTmdbId(msg) {
@@ -1756,7 +1796,7 @@ async function finnSpill(msg) {
 // plakater og språk på nytt ved hver sidevisning. Én gang i døgnet ryddes utgåtte oppslag bort,
 // og er lagringen fortsatt stor, tas de eldste oppslagene først. Språk (m:), IMDb-, TMDB- og
 // Steam-id-er lært fra sidene (i:, k:, g:) og innstillingene røres ikke.
-const OPPSLAG = /^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|pd|pi|pj):/;
+const OPPSLAG = /^(f|s|t|e|x|n|mu|lb|sp|sa|st|pc|pe|pm|pq|pd|pi|pj):/;
 const BUFFER_MAKS = 6e6; // tegn, omtrent byte
 const BUFFER_MÅL = 4e6;
 
@@ -1870,6 +1910,10 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
     tmdbEpisode(msg).then(reply, (e) => reply({ error: String(e) }));
     return true;
   }
+  if (msg?.type === 'film-ekstra') {
+    tmdbEkstra(msg).then(reply, (e) => reply({ error: String(e) }));
+    return true;
+  }
   if (msg?.type === 'tmdb-id' && /^\d{1,9}$/.test(String(msg.id ?? ''))) {
     finnTmdbId(msg).then(reply, (e) => reply({ error: String(e), treff: [] }));
     return true;
@@ -1881,7 +1925,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
   }
   if (msg?.type === 'tom-buffer') {
     api.storage.local.get(null).then(async (all) => {
-      const keys = Object.keys(all).filter((k) => (/^(f|s|t|e|mu|lb|sp|sa|st|pc|pe|pm|pq|pd|pi|pj|a0):/.test(k) || k === 'karusell' || k === 'pmk' || k === 'pik'));
+      const keys = Object.keys(all).filter((k) => (/^(f|s|t|e|x|n|mu|lb|sp|sa|st|pc|pe|pm|pq|pd|pi|pj|a0):/.test(k) || k === 'karusell' || k === 'pmk' || k === 'pik'));
       if (keys.length) await api.storage.local.remove(keys);
       reply({ removed: keys.length });
     });

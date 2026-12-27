@@ -6,6 +6,7 @@
 //    rating, sjangre, ID-er og handling fra TMDB (krever TMDB-nøkkel).
 //    For enkeltepisoder (S05E10) også episodens tittel, sendedato og handling.
 //    En TMDB-lenke i beskrivelsen brukes først, så IMDb-id, så tittelen.
+//    Trailer (YouTube) og når neste episode kommer, hentes også fra TMDB.
 // 3) For musikk: cover, type, spor, spilletid, plateselskap, sjangre og
 //    sporliste fra Deezer eller MusicBrainz (ingen nøkkel).
 // 4) For lydbøker og e-bøker: omslag, forfatter, oppleser (lydbøker), forlag, sjangre og omtale
@@ -16,6 +17,7 @@
   const NBX = (globalThis.NBX = globalThis.NBX || { liste: [] });
   const api = globalThis.browser ?? globalThis.chrome;
 
+  const UKAS_TORRENT = 113905; // tråden i forumet
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   // Setter inn ferdig HTML (alle verdier er escapet med esc()) uten innerHTML
   const settHtml = (el, html) => el.replaceChildren(...new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.childNodes);
@@ -215,6 +217,40 @@
         hero.querySelector('.nbx-hero-badges').after(plot);
       }
       plot.textContent = epi.overview;
+    }
+  }
+
+  // Når neste episode kommer: «Neste episode i morgen (S04E11)», «Sesong 3 starter 15. januar»
+  function nesteTekst({ s, e, dato }) {
+    const d = new Date(dato + 'T12:00:00');
+    const idag = new Date();
+    idag.setHours(12, 0, 0, 0);
+    const dager = Math.round((d - idag) / 864e5);
+    if (!(dager >= 0)) return '';
+    const når = dager === 0 ? 'i dag' : dager === 1 ? 'i morgen' : dager < 7 ? d.toLocaleDateString('nb-NO', { weekday: 'long' })
+      : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', ...(d.getFullYear() !== idag.getFullYear() && { year: 'numeric' }) });
+    return e === 1 ? `Sesong ${s} starter ${når}` : `Neste episode ${når} (S${String(s).padStart(2, '0')}E${String(e).padStart(2, '0')})`;
+  }
+  async function trailerOgNeste(hero, film, sesong) {
+    const x = await api.runtime.sendMessage({ type: 'film-ekstra', kind: film.kind, id: String(film.tmdbId), sesong }).catch(() => null);
+    if (x?.trailer) {
+      const a = document.createElement('a');
+      a.className = 'nbx-trailer';
+      a.href = `https://www.youtube.com/watch?v=${x.trailer}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.title = 'Se traileren på YouTube';
+      settHtml(a, '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Trailer');
+      const badges = hero.querySelector('.nbx-hero-badges');
+      const vote = badges.querySelector('.nbx-b-vote');
+      if (vote) vote.after(a); else badges.prepend(a);
+    }
+    const neste = x?.neste && nesteTekst(x.neste);
+    if (neste) {
+      const n = document.createElement('span');
+      n.className = 'nbx-neste';
+      n.textContent = neste;
+      hero.querySelector('.nbx-hero-status').append(n);
     }
   }
 
@@ -557,11 +593,17 @@
       const seed = (peers.match(/(\d+)\s*seedere?/i) || [])[1];
       const leech = (peers.match(/(\d+)\s*leechere?/i) || [])[1];
 
+      // «Foreslå som ukas torrent» åpner tråden med lenken ferdig skrevet inn (lenker.js). Ikke på
+      // torrenter som er freeleech fra før, eller som venter på godkjenning.
+      const kanForeslås = dl && !/^ja/i.test(inf['freeleech'] || '') && !wrap.querySelector('input[onclick*="approval.php"]');
+      if (name) api.storage.local.set({ ['n:' + tid]: { t: Date.now(), n: name } }).catch(() => {});
+
       const meta = [
         inf['størrelse'] && `<span>${esc(inf['størrelse'])}</span>`,
         seed !== undefined && `<span class="nbx-seed">↑ ${esc(seed)}</span>`,
         leech !== undefined && `<span class="nbx-leech">↓ ${esc(leech)}</span>`,
         inf['lagt til'] && `<span>${esc(inf['lagt til'])}</span>`,
+        kanForeslås && `<span><a class="nbx-foresla" href="/forums.php?action=viewtopic&amp;topicid=${UKAS_TORRENT}&amp;page=last#nbx-forslag=${esc(tid)}" title="Åpner tråden med lenken ferdig skrevet inn">Foreslå som ukas torrent</a></span>`,
       ].filter(Boolean).join('');
 
       const hero = document.createElement('section');
@@ -654,6 +696,7 @@
       if (!film || film.error) film = { imdb, source: 'none' };
       fyll(hero, film, rel);
 
+      if (film.source === 'tmdb' && film.tmdbId) trailerOgNeste(hero, film, Number((/^S(\d{1,2})/i.exec(rel.ep || '') || [])[1]) || 0);
       const ep = /^S(\d{1,2})E(\d{1,3})/i.exec(rel.ep || '');
       if (ep && film.source === 'tmdb' && film.kind === 'tv' && film.tmdbId) {
         let epi = null;

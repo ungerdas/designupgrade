@@ -227,6 +227,7 @@
           img.decoding = 'async';
           img.onload = () => {
             t.replaceChildren(img);
+            omtaler.set(t, omtale(q, f));
             t.dataset.stor = img.src === f.coverFull ? f.coverFull : f.poster || f.cover || url;
             if (q.musikk || q.podcast) {
               t.classList.add('nbx-kvadrat');
@@ -277,6 +278,35 @@
   NBX.plakatFor = plakatFor;
 
   // ---------- Stor plakat når musa holdes over plakaten ----------
+  // Ved siden av står tittel, rating, sjangre og handling, som alt er hentet sammen med plakaten.
+  const omtaler = new WeakMap(); // plakaten → { tittel, år, rating, fakta, sjangre, tekst }
+  function omtale(q, f) {
+    if (q.musikk) return null;
+    const tekst = String(f.overview || f.description || f.summary || '').replace(/\s+/g, ' ').trim();
+    const t = Math.floor((f.runtime || 0) / 60);
+    const fakta = [
+      f.kind === 'tv' ? f.seasons && `${f.seasons} ${f.seasons === 1 ? 'sesong' : 'sesonger'}` : f.runtime && (t ? `${t} t ${f.runtime % 60} min` : `${f.runtime} min`),
+      f.kind === 'tv' && f.status,
+    ].filter(Boolean);
+    const sjangre = (f.genres || f.tags || []).slice(0, 4).join(', ');
+    const rating = f.vote ? `★ ${f.vote.toFixed(1)}` : f.reviews ? `${f.reviews.percent} % positive` : '';
+    return tekst || fakta.length || sjangre ? { tittel: f.title || f.name || '', år: f.year || '', rating, fakta, sjangre, tekst } : null;
+  }
+  function omtaleBoks(o) {
+    const lag = (tag, klasse, tekst) => { const e = document.createElement(tag); e.className = klasse; e.textContent = tekst; return e; };
+    const boks = lag('div', 'nbx-sp-tekst', '');
+    boks.append(lag('b', 'nbx-sp-tittel', `${o.tittel}${o.år ? ` (${o.år})` : ''}`));
+    const linje = lag('div', 'nbx-sp-fakta', '');
+    if (o.rating) linje.append(lag('span', 'nbx-sp-rating', o.rating));
+    linje.append(...o.fakta.map((x) => lag('span', '', x)));
+    if (linje.children.length) boks.append(linje);
+    if (o.sjangre) boks.append(lag('div', 'nbx-sp-sjangre', o.sjangre));
+    if (o.tekst) boks.append(lag('p', '', o.tekst));
+    return boks;
+  }
+  // Plakaten musa er over. I lenker til torrenter (lenker.js) gjelder hele lenken.
+  const MED_STOR = 'a.nbx-kort-plakat[data-stor], a.nbx-thumb[data-stor], a.nbx-kk-plakat[data-stor]';
+  const plakatUnder = (e) => e?.closest?.(MED_STOR) || e?.closest?.('a.nbx-tlenke')?.querySelector('.nbx-tl-plakat[data-stor]') || null;
   let storPlakat = null;
   let visTimer = 0;
   function skjulStor() {
@@ -285,30 +315,43 @@
     storPlakat = null;
   }
   document.addEventListener('mouseover', (e) => {
-    const a = e.target.closest?.('a.nbx-kort-plakat[data-stor], a.nbx-thumb[data-stor], a.nbx-kk-plakat[data-stor]');
-    if (!a || !document.documentElement.classList.contains('nbx-on')) return;
+    const a = plakatUnder(e.target);
+    if (!a || a === plakatUnder(e.relatedTarget) || !document.documentElement.classList.contains('nbx-on')) return;
     clearTimeout(visTimer);
     visTimer = setTimeout(() => {
       skjulStor();
-      const r = a.getBoundingClientRect();
+      const lenke = a.closest('a.nbx-tlenke');
+      const r = (lenke || a).getBoundingClientRect();
       const kvadrat = !!a.dataset.kvadrat; // musikkcover
       const bred = !!a.dataset.bred; // spill med bare bredt bilde
-      const B = bred ? 460 : kvadrat ? 300 : 230, H = bred ? 215 : kvadrat ? 300 : 345, luft = 12;
+      const luft = 12;
       const el = document.createElement('div');
       el.className = 'nbx-stor-plakat' + (bred ? ' nbx-bred' : kvadrat ? ' nbx-kvadrat' : '');
       const img = new Image();
       img.alt = '';
       img.src = a.dataset.stor;
       el.append(img);
-      const venstre = r.right + luft + B < innerWidth ? r.right + luft : Math.max(8, r.left - luft - B);
-      el.style.left = `${venstre}px`;
-      el.style.top = `${Math.min(Math.max(8, r.top + r.height / 2 - H / 2), innerHeight - H - 8)}px`;
+      const o = omtaler.get(a);
+      if (o) el.append(omtaleBoks(o));
       document.body.append(el);
+      // Er det ikke plass til teksten på noen av sidene, vises bare plakaten
+      const plass = (b) => (lenke ? b < innerWidth - 16 : r.right + luft + b < innerWidth - 8 || r.left - luft - b > 8);
+      if (o && !plass(el.offsetWidth)) el.lastChild.remove();
+      const B = el.offsetWidth, H = el.offsetHeight;
+      let venstre = r.right + luft + B < innerWidth ? r.right + luft : Math.max(8, r.left - luft - B);
+      let topp = r.top + r.height / 2 - H / 2;
+      if (lenke) { // under lenken, eller over når det ikke er plass, så den ikke dekkes
+        venstre = Math.max(8, Math.min(r.left, innerWidth - B - 8));
+        topp = r.bottom + 8 + H < innerHeight || r.top < H ? r.bottom + 8 : r.top - 8 - H;
+      }
+      el.style.left = `${venstre}px`;
+      el.style.top = `${Math.min(Math.max(8, topp), innerHeight - H - 8)}px`;
       storPlakat = el;
     }, 250);
   });
   document.addEventListener('mouseout', (e) => {
-    if (e.target.closest?.('a.nbx-kort-plakat[data-stor], a.nbx-thumb[data-stor], a.nbx-kk-plakat[data-stor]')) skjulStor();
+    const a = plakatUnder(e.target);
+    if (a && a !== plakatUnder(e.relatedTarget)) skjulStor();
   });
   addEventListener('scroll', skjulStor, { passive: true });
 
@@ -872,21 +915,17 @@
   // det flere enn én, samles de i et rutenett med mindre kort ved siden av hverandre (liste.css),
   // så de ikke tar hele skjermen før resten av lista.
   // Antall i bredden følger antallet torrenter og plassen (høyst fire, minst 260 px per kort):
-  // færrest mulig rader, men uten en halvtom siste rad når det kan unngås. 4 → 4, 5 → 3 + 2,
-  // 6 → 3 + 3, 7 → 4 + 3, 8 → 4 + 4, 9 → 3 + 3 + 3, 10 → 4 + 4 + 2. Blir kortene smale, gir
-  // klassen nbx-fl-smal en kortere rad nederst (liste.css).
+  // færrest mulig rader, og kortene fordeles jevnt på dem, så alle radene fylles helt ut. De bredeste
+  // står øverst: 5 → 2 + 3, 7 → 3 + 4, 9 → 3 + 3 + 3, 10 → 3 + 3 + 4. Blir kortene smale, gir klassene
+  // nbx-fl-smal og nbx-fl-trang en kortere rad nederst (liste.css).
   const FL_MIN_B = 260;
   const FL_GAP = 6;
-  function flKolonner(n, bredde) {
+  function flRader(n, bredde) {
     const maks = Math.max(1, Math.min(4, n, Math.floor((bredde + FL_GAP) / (FL_MIN_B + FL_GAP))));
-    let best = maks;
-    let bestPoeng = Infinity;
-    for (let k = maks; k >= 1; k--) {
-      const rader = Math.ceil(n / k);
-      const poeng = rader + (rader * k - n) / 2; // hver tomme plass i siste rad teller en halv rad
-      if (poeng < bestPoeng) { best = k; bestPoeng = poeng; }
-    }
-    return best;
+    const rader = Math.ceil(n / maks);
+    const minst = Math.floor(n / rader);
+    const medEkstra = n - minst * rader; // så mange av radene (de nederste) får ett kort til
+    return Array.from({ length: rader }, (_, i) => minst + (i >= rader - medEkstra ? 1 : 0));
   }
   // Siden merker de fremhevede radene med torrent_hl, men dine egne opplastinger får «owner» i
   // stedet (nbx-owner). Står de øverst med full freeleech, er de fremhevet de også.
@@ -904,13 +943,23 @@
     boks.append(...fremhevet);
     const tilpass = () => {
       const bredde = boks.clientWidth;
-      if (!bredde) return;
-      const kol = flKolonner(fremhevet.length, bredde);
+      const kort = fremhevet.filter((k) => getComputedStyle(k).display !== 'none');
+      if (!bredde || !kort.length) return;
+      const rader = flRader(kort.length, bredde);
+      const flest = rader[rader.length - 1];
+      // Radene kan ha f.eks. 3 og 4 kort: rutenettet får 12 kolonner, og kortene går over 4 og 3 av dem
+      const kol = rader[0] === flest ? flest : rader[0] * flest;
       boks.style.setProperty('--nbx-fl-kol', String(kol));
-      const kolBredde = (bredde - (kol - 1) * FL_GAP) / kol;
-      boks.classList.toggle('nbx-fl-smal', kolBredde < 330);
+      let i = 0;
+      for (const antall of rader) {
+        for (let j = 0; j < antall; j++) kort[i++].style.setProperty('--nbx-fl-over', String(kol / antall));
+      }
+      // Alle kortene ser like ut, så det er de smaleste som bestemmer
+      const kortBredde = (bredde - (flest - 1) * FL_GAP) / flest;
+      boks.classList.toggle('nbx-fl-smal', kortBredde < 410);
+      boks.classList.toggle('nbx-fl-trang', kortBredde < 330);
       // Én eller to i bredden: plass til det meste fra de vanlige kortene (liste.css)
-      boks.classList.toggle('nbx-fl-romslig', kolBredde >= 480);
+      boks.classList.toggle('nbx-fl-romslig', kortBredde >= 480);
     };
     tilpass();
     new ResizeObserver(tilpass).observe(boks);

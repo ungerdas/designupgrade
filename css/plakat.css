@@ -84,6 +84,8 @@ html.nbx-on .nbx-hero-wrap > h2 { display: none; }
 .nbx-hero-status .nbx-st-on { color: #9be7b1; }
 .nbx-hero-status .nbx-st-off { color: #ffb0b0; }
 
+.nbx-hero-status .nbx-neste { color: #ffe08a; }
+
 /* Enkeltepisode: «S05E10 · «Tittel» · 45 min · sendt 12. mars 2026» */
 .nbx-hero-episode { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: -2px; font-size: 15px; color: #fff; }
 .nbx-hero-episode > * + *::before { content: "·"; margin: 0 10px; color: #aebfd1; font-style: normal; }
@@ -103,6 +105,21 @@ html.nbx-on .nbx-hero-wrap > h2 { display: none; }
 }
 .nbx-hero .nbx-b-vote { color: #ffd34d; border-color: #ffd34d; }
 .nbx-hero .nbx-b-genre { color: #fff; border-color: rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .08); }
+.nbx-hero a.nbx-trailer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 10px 1px 8px;
+  border: 1px solid #fff;
+  border-radius: 99px;
+  background: #fff;
+  color: #1d2f42 !important;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-decoration: none !important;
+}
+.nbx-hero a.nbx-trailer:hover { background: #dfe9f3; }
 .nbx-hero a.nbx-id {
   display: inline-flex;
   align-items: center;
@@ -149,6 +166,8 @@ html.nbx-on .nbx-hero-wrap > h2 { display: none; }
 .nbx-hero-name { font-weight: 700; font-size: 13px; color: #fff; overflow-wrap: anywhere; }
 .nbx-hero-meta { display: flex; flex-wrap: wrap; margin-top: 2px; font-size: 11px; color: #c9d6e4; }
 .nbx-hero-meta > span + span::before { content: "·"; margin: 0 7px; color: #aebfd1; }
+.nbx-hero-meta a.nbx-foresla { color: #c9d6e4 !important; text-decoration: underline; text-underline-offset: 2px; }
+.nbx-hero-meta a.nbx-foresla:hover { color: #fff !important; }
 .nbx-hero-meta .nbx-seed { color: #9be7b1; font-weight: 700; }
 .nbx-hero-meta .nbx-leech { color: #ffb0b0; font-weight: 700; }
 .nbx-hero a.nbx-hero-dl {

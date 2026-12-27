@@ -1,0 +1,37 @@
+/* Designupgrade — lenker til torrenter i innlegg og kommentarer (lages av lenker.js) */
+
+html:not(.nbx-on) :is(.nbx-tl-plakat, .nbx-tl-navn, .nbx-forslag-hint) { display: none !important; }
+html.nbx-on .nbx-tl-url { display: none; }
+
+html.nbx-on a.nbx-tlenke {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 3px 0;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid #c9d3dd;
+  border-radius: 6px;
+  background: #f4f7fa;
+  color: #2b445f !important;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none !important;
+  vertical-align: middle;
+}
+html.nbx-on a.nbx-tlenke:not(:has(.nbx-tl-plakat img)) { padding: 3px 10px; }
+html.nbx-on a.nbx-tlenke:hover { border-color: #496686; background: #e9eff5; }
+html.nbx-on .nbx-tl-plakat { flex: none; width: 34px; height: 51px; border-radius: 3px; overflow: hidden; background: #dbe3eb; }
+/* Uten bilde ennå: tar ingen plass, men kan fortsatt sees av den som henter plakaten (ikke display: none) */
+html.nbx-on .nbx-tl-plakat:not(:has(img)) { width: 0; height: 1px; margin-right: -10px; }
+html.nbx-on .nbx-tl-plakat img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.nbx-on .nbx-tl-navn { min-width: 0; overflow-wrap: anywhere; }
+
+html.nbx-on.nbx-mork a.nbx-tlenke { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: #dfe7ef !important; }
+html.nbx-on.nbx-mork a.nbx-tlenke:hover { border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .09); }
+html.nbx-on.nbx-mork .nbx-tl-plakat { background: rgba(255, 255, 255, .08); }
+
+/* «Foreslå som ukas torrent»: hintet over svarboksen */
+html.nbx-on .nbx-forslag-hint { margin: 0 0 8px; color: #2f7d4a; font-weight: 700; }
+html.nbx-on.nbx-mork .nbx-forslag-hint { color: #8fdca9; }

@@ -452,14 +452,16 @@ html.nbx-str-kompakt .nbx-onske a.nbx-kort-plakat { width: 40px; height: 60px; }
 /* --- Fremhevede torrenter øverst (freeleech fra staben, liste.js samler dem): flere mindre kort
    ved siden av hverandre. Navnet får to linjer, metalinja uten skilletegn og uten kategori,
    rating, opplaster og alder, og språk og sjangre er borte. Tallene og «Last ned» står på en
-   egen rad under (ikonknappene er borte, så raden får plass). Antall i bredden (--nbx-fl-kol)
-   regner liste.js ut etter hvor mange det er og hvor mye plass det er. Med god plass (én eller to
+   egen rad under (ikonknappene er borte, så raden får plass). Liste.js regner ut hvor mange det blir
+   i hver rad, så radene alltid er fulle: --nbx-fl-kol er kolonnene i rutenettet, og --nbx-fl-over hvor
+   mange av dem hvert kort går over (tre og fire kort: 12 kolonner). Med god plass (én eller to
    i bredden, nbx-fl-romslig) er kategori, rating, opplaster, alder, språk, sjangre, kommentarer og
    filer med som på de vanlige kortene, og plakaten er litt større. På mobil er kortene allerede
    slik og står under hverandre. --- */
 html.nbx-on .nbx-fremhevet { display: grid; grid-template-columns: repeat(var(--nbx-fl-kol, 3), minmax(0, 1fr)); gap: 6px; }
 html.nbx-on.nbx-mobil .nbx-fremhevet { grid-template-columns: minmax(0, 1fr); }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet > .nbx-kort {
+  grid-column: span var(--nbx-fl-over, 1);
   grid-template-columns: 44px minmax(0, 1fr);
   column-gap: 10px;
   row-gap: 6px;
@@ -502,8 +504,9 @@ html.nbx-on:not(.nbx-mobil) .nbx-fremhevet .nbx-kort a.nbx-lastned { padding: 3p
 /* Kort med god plass: større plakat (ikke i de tette visningene) */
 html.nbx-on:not(.nbx-mobil, .nbx-str-kompakt, .nbx-str-mini) .nbx-fremhevet.nbx-fl-romslig > .nbx-kort { grid-template-columns: 52px minmax(0, 1fr); }
 html.nbx-on:not(.nbx-mobil, .nbx-str-kompakt, .nbx-str-mini) .nbx-fremhevet.nbx-fl-romslig > .nbx-kort a.nbx-kort-plakat { width: 52px; height: 78px; }
-/* Smale kort (fire i bredden): uten «Fullført», og «Last ned» som bare et ikon */
-html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort .nbx-tb.nbx-tb-fullf { display: none; }
+/* Smale kort (tre eller fire i bredden): «Takk» (takk.css) og «Last ned» som bare ikoner, så tallene og
+   knappene står på én linje. De smaleste (fire i bredden) er også uten «Fullført». */
+html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-trang .nbx-kort .nbx-tb.nbx-tb-fullf { display: none; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort a.nbx-lastned { gap: 0; padding: 4px 8px; font-size: 0; }
 html.nbx-on:not(.nbx-mobil) .nbx-fremhevet.nbx-fl-smal .nbx-kort a.nbx-lastned svg { width: 15px; height: 15px; }
 
@@ -545,16 +548,24 @@ html.nbx-str-mini .nbx-onske a.nbx-kort-plakat { width: 30px; height: 45px; }
 .nbx-stor-plakat {
   position: fixed;
   z-index: 2147483000;
-  width: 230px;
-  height: 345px;
-  border-radius: 4px;
+  display: flex;
+  max-width: calc(100vw - 16px);
+  border-radius: 6px;
   overflow: hidden;
   background: #111;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .3);
   pointer-events: none;
   animation: nbx-fade .15s ease-out;
 }
-.nbx-stor-plakat img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nbx-stor-plakat img { flex: none; width: 230px; height: 345px; object-fit: cover; display: block; }
+/* Tittel, rating, sjangre og handling ved siden av */
+.nbx-stor-plakat .nbx-sp-tekst { box-sizing: border-box; width: 320px; max-height: 345px; padding: 16px 18px; background: #171b20; color: #dfe5eb; font: 13px/1.55 tahoma, arial, helvetica, sans-serif; text-align: left; }
+.nbx-stor-plakat .nbx-sp-tittel { display: block; color: #fff; font-size: 17px; line-height: 1.25; }
+.nbx-stor-plakat .nbx-sp-fakta { display: flex; flex-wrap: wrap; margin-top: 6px; color: #a9b6c3; font-size: 12px; }
+.nbx-stor-plakat .nbx-sp-fakta span + span::before { content: "·"; margin: 0 6px; color: #6b7884; }
+.nbx-stor-plakat .nbx-sp-rating { color: #ffd34d; font-weight: 700; }
+.nbx-stor-plakat .nbx-sp-sjangre { margin-top: 2px; color: #a9b6c3; font-size: 12px; }
+.nbx-stor-plakat .nbx-sp-tekst p { display: -webkit-box; margin: 10px 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 11; }
 
 /* Topp 10 / Topp 50: plassnummeret først i meta-linja, og ingen knapper til høyre */
 .nbx-kort-meta .nbx-rang { font-weight: 700; color: #1d2733; }
@@ -628,8 +639,13 @@ table.nbx-list a.nbx-thumb.nbx-kvadrat img {
   aspect-ratio: 1;
   box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
 }
-.nbx-stor-plakat.nbx-kvadrat { width: 300px; height: 300px; }
+.nbx-stor-plakat.nbx-kvadrat img { width: 300px; height: 300px; }
+.nbx-stor-plakat.nbx-kvadrat .nbx-sp-tekst { max-height: 300px; }
+.nbx-stor-plakat.nbx-kvadrat .nbx-sp-tekst p { -webkit-line-clamp: 9; }
 /* Spill uten stående cover hos Steam: det brede bildet midt i feltet, på samme måte */
 .nbx-kort a.nbx-kort-plakat.nbx-kvadrat.nbx-bred img,
 table.nbx-list a.nbx-thumb.nbx-kvadrat.nbx-bred img { aspect-ratio: 460 / 215; }
-.nbx-stor-plakat.nbx-bred { width: 460px; height: 215px; }
+.nbx-stor-plakat.nbx-bred { flex-direction: column; }
+.nbx-stor-plakat.nbx-bred img { width: 460px; height: 215px; }
+.nbx-stor-plakat.nbx-bred .nbx-sp-tekst { width: 460px; }
+.nbx-stor-plakat.nbx-bred .nbx-sp-tekst p { -webkit-line-clamp: 5; }
