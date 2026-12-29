@@ -3,7 +3,7 @@
    Gjelder bare når mobil.js har satt klassen nbx-mobil (telefon, og
    «Mobilvisning» står på Auto). Siden får telefonens bredde, alt legges i
    én kolonne, og sidemenyen ligger bak menyknappen øverst til venstre.
-   Virker med vanlig tema, mørk modus, «Enda mørkere» og andre temaer. */
+   Virker med vanlig tema, mørk modus, «Svart» og andre temaer. */
 
 /* Utenfor mobilvisning finnes ikke menyknappen */
 .nbx-menyknapp,

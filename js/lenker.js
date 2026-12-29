@@ -84,8 +84,6 @@
     navn: 'Torrentlenker i innlegg med navn og plakat',
     sider: ['forums', 'details'],
     async kjør() {
-      const { forumStil } = await api.storage.local.get({ forumStil: 'nytt' });
-      if (NBX.side === 'forums' && forumStil === 'vanlig') return;
       const nakne = new Map(); // torrent-id → lenkene som bare er en adresse
       for (const a of document.querySelectorAll('.wrapcomment .comment a[href*="details.php"]')) {
         const tid = !a.closest('.sig') && !a.querySelector('img') && idFra(a);

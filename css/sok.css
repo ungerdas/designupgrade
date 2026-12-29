@@ -117,6 +117,72 @@ html.nbx-on.nbx-tema-morkere {
   --sp-on-tekst: #0b0c0f;
 }
 
+/* ---------- Siste søk (sistesok.js) ----------
+   Lista under søkefeltene, i fargene til panelene over */
+html:not(.nbx-on) #nbx-siste { display: none; }
+html.nbx-on #nbx-siste {
+  position: absolute;
+  z-index: 10000;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid var(--sp-feltkant);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--sp-tekst);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+html.nbx-on:is(.nbx-mork, .nbx-tema-mork) #nbx-siste { background: var(--sp-bg); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55); }
+html.nbx-on #nbx-siste .nbx-siste-hode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 4px 10px;
+  color: var(--sp-svak);
+  font-size: 11.5px;
+}
+html.nbx-on #nbx-siste ul { margin: 0; padding: 0; list-style: none; }
+html.nbx-on #nbx-siste li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 4px 0 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+html.nbx-on #nbx-siste li:is(:hover, [aria-selected="true"]) { background: var(--sp-knapp-hover); color: var(--sp-sterk); }
+html.nbx-on #nbx-siste li > span { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html.nbx-on #nbx-siste svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+html.nbx-on #nbx-siste button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+html.nbx-on #nbx-siste .nbx-siste-hode button { padding: 2px 6px; }
+html.nbx-on #nbx-siste .nbx-siste-hode button:hover { background: var(--sp-knapp-hover); color: var(--sp-sterk); }
+html.nbx-on #nbx-siste li button { width: 26px; height: 26px; }
+html.nbx-on #nbx-siste li button:hover { background: var(--sp-fokus); }
+html.nbx-on #nbx-siste li button:hover svg { opacity: 1; }
+/* Telefon: større å treffe */
+html.nbx-on.nbx-mobil #nbx-siste { font-size: 15px; }
+html.nbx-on.nbx-mobil #nbx-siste li { min-height: 42px; }
+html.nbx-on.nbx-mobil #nbx-siste li button { width: 38px; height: 38px; }
+html.nbx-on.nbx-mobil #nbx-siste .nbx-siste-hode { font-size: 13px; }
+html.nbx-on.nbx-mobil #nbx-siste .nbx-siste-hode button { padding: 7px 10px; }
+
 
 html.nbx-on:not(.nbx-mobil) form.nbx-sokepanel {
   display: flex;

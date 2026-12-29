@@ -4,7 +4,7 @@ Små designjusteringer for torrentlister, torrentsider og forum, i Firefox og Ch
 
 - **Plakat og omtale** for filmer, serier, musikk, bøker, spill og podkaster
 - **Kortvisning** med flagg for lyd og undertekster
-- **Mørk modus** i to nivåer
+- **Mørk modus** i blått, grått eller svart
 - **Ryddigere** forum, kommentarer, innboks, profil og forside
 - **Egen mobilvisning**
 

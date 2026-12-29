@@ -301,8 +301,13 @@ html.nbx-tema-mork .nbx-hero ol.nbx-spor li i,
 html.nbx-tema-mork .nbx-hero-meta,
 html.nbx-tema-mork .nbx-hero-episode i,
 html.nbx-tema-mork .nbx-hero .nbx-hint { color: #a9b3cc; }
-/* «Enda mørkere»: nesten svart toppfelt */
+/* «Svart»: nesten svart toppfelt */
 html.nbx-tema-morkere .nbx-hero { background: linear-gradient(135deg, #14151b 0%, #0c0d11 50%, #060709 100%); }
 html.nbx-tema-morkere .nbx-hero::after {
   background: linear-gradient(90deg, rgba(0, 0, 0, .6) 0%, rgba(0, 0, 0, .2) 60%, rgba(0, 0, 0, 0) 100%);
+}
+/* «Grå»: mørkegrått toppfelt */
+html.nbx-tema-gra .nbx-hero { background: linear-gradient(135deg, #2c2c32 0%, #242428 50%, #1d1d21 100%); }
+html.nbx-tema-gra .nbx-hero::after {
+  background: linear-gradient(90deg, rgba(19, 19, 22, .6) 0%, rgba(19, 19, 22, .2) 60%, rgba(19, 19, 22, 0) 100%);
 }

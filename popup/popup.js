@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const msg = (text, cls = '') => { $('msg').textContent = text; $('msg').className = cls; };
 
 const box = $('enabled');
-const VALG = { kortStr: 'normal', forumStil: 'nytt', forsideStil: 'nytt' };
+const VALG = { kortStr: 'normal' };
 const skjulBokser = [...document.querySelectorAll('input[name="skjulSprak"]')];
 api.storage.local.get({ enabled: true, morktTema: false, morkModus: '', skjulSprak: [], skjulJulekalender: false, skjulKarusell: false, tmdbKey: '', ...VALG }).then((v) => {
   const { enabled, tmdbKey } = v;
@@ -11,8 +11,8 @@ api.storage.local.get({ enabled: true, morktTema: false, morkModus: '', skjulSpr
   skjulBokser.forEach((b) => { b.checked = (v.skjulSprak || []).includes(b.value); });
   $('skjulJulekalender').checked = !!v.skjulJulekalender;
   $('skjulKarusell').checked = !!v.skjulKarusell;
-  // Mørk modus: Av, Mørk eller Enda mørkere (eldre innstillinger har bare morktTema)
-  const modus = v.morktTema ? (v.morkModus === 'morkere' ? 'morkere' : 'mork') : 'av';
+  // Mørk modus: Av, Blå, Grå eller Svart (eldre innstillinger har bare morktTema)
+  const modus = !v.morktTema ? 'av' : ['gra', 'morkere'].includes(v.morkModus) ? v.morkModus : 'mork';
   document.querySelectorAll('input[name="morkModus"]').forEach((r) => { r.checked = r.value === modus; });
   for (const navn of Object.keys(VALG)) {
     document.querySelectorAll(`input[name="${navn}"]`).forEach((r) => { r.checked = r.value === v[navn]; });

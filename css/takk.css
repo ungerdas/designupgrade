@@ -117,6 +117,7 @@ html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste { border-color: var(--border-brig
 html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste:not([data-tilstand="takket"]):hover { border-color: var(--accent, #4e7cff); background: rgba(255, 255, 255, .05); color: var(--text-bright, #fff); }
 html.nbx-on.nbx-tema-mork.nbx-mork .nbx-kort .nbx-takk-liste { border-radius: var(--radius-sm, 3px); }
 html.nbx-on.nbx-tema-morkere.nbx-mork .nbx-kort .nbx-takk-liste { border-color: #3a3b42; color: #c9cbd1; }
+html.nbx-on.nbx-tema-gra.nbx-mork .nbx-kort .nbx-takk-liste { border-color: #4f5059; }
 html.nbx-on.nbx-tema-morkere.nbx-mork .nbx-kort .nbx-takk-liste:not([data-tilstand="takket"]):hover { border-color: #eceef2; color: #fff; }
 html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste[data-tilstand="takket"] { border-color: transparent; background: none; color: var(--text-dim, #6c7186); }
 html.nbx-on.nbx-mork .nbx-kort .nbx-takk-liste .nbx-takk-hjerte { stroke: #ff6b7a; }

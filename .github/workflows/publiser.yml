@@ -18,6 +18,7 @@
 # versjonen allerede sendt inn, hentes den signerte fila fra AMO (tools/hent-signert.py).
 # Hver versjon får med notatene til Mozillas reviewere fra hemmeligheten AMO_NOTATER
 # (så de ikke ligger åpent i repoet), og commit-meldingen blir versjonsnotatet.
+# Når utgivelsen er ferdig, slettes eldre kjøringer, så bare den siste ligger under Actions.
 #
 # Krever hemmelighetene AMO_JWT_ISSUER og AMO_JWT_SECRET, og helst AMO_NOTATER
 # (Settings → Secrets and variables → Actions).
@@ -37,6 +38,7 @@ on:
 
 permissions:
   contents: write
+  actions: write  # for å slette eldre kjøringer
 
 concurrency: publiser
 
@@ -222,3 +224,14 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "updates.json for $VER"
           git push -f -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" oppdateringer
           echo "Firefox finner nå $VER på $OPPDATERING_URL"
+
+      # Bare den siste kjøringen trengs. Går noe galt her, er utgivelsen ferdig likevel.
+      - name: Slett eldre kjøringer
+        if: steps.v.outputs.ny == 'ja'
+        continue-on-error: true
+        run: |
+          gh run list --workflow publiser.yml --status completed --limit 500 --json databaseId --jq '.[].databaseId' > eldre.txt
+          while read -r id; do
+            [ "$id" = "$GITHUB_RUN_ID" ] && continue
+            gh run delete "$id" < /dev/null || echo "::warning::Fikk ikke slettet kjøring $id"
+          done < eldre.txt

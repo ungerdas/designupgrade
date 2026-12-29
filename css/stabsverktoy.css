@@ -2,7 +2,7 @@
    ---------------------------------------------------------------
    Fargene følger temaet (variablene --nbx-f-* fra forum.css, og tema-mork.css i mørk modus). */
 
-/* Tekst på aksentfargen: i «Enda mørkere» er aksenten nesten hvit */
+/* Tekst på aksentfargen: i «Svart» er aksenten nesten hvit */
 html.nbx-on { --nbx-sv-knapptekst: #fff; }
 html.nbx-on.nbx-tema-mork.nbx-tema-morkere { --nbx-sv-knapptekst: #0b0b0c; }
 

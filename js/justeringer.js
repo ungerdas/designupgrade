@@ -49,22 +49,26 @@
   const setOn = (on) => root.classList.toggle('nbx-on', on !== false);
   setOn(true);
 
-  // Mørk modus for hele siden (tema-mork.css følger klassen nbx-tema-mork, og
-  // «Enda mørkere» legger til nbx-tema-morkere). Innstillingen leses asynkront, så
-  // et lite hint i sidens localStorage gjør at klassene er på plass før siden
-  // tegnes første gang (ellers blinker den lyst).
+  // Mørk modus for hele siden (tema-mork.css følger klassen nbx-tema-mork, «Svart»
+  // legger til nbx-tema-morkere, og «Grå» legger til nbx-tema-gra oppå den).
+  // Innstillingen leses asynkront, så et lite hint i sidens localStorage gjør at
+  // klassene er på plass før siden tegnes første gang (ellers blinker den lyst).
   const TEMA_HINT = 'nbx-tema';
-  const setTema = (mork, morkere) => {
-    root.classList.toggle('nbx-tema-mork', !!mork);
-    root.classList.toggle('nbx-tema-morkere', !!(mork && morkere));
+  const temaklasser = (modus) => {
+    root.classList.toggle('nbx-tema-mork', modus !== 'av');
+    root.classList.toggle('nbx-tema-morkere', modus === 'morkere' || modus === 'gra');
+    root.classList.toggle('nbx-tema-gra', modus === 'gra');
+  };
+  const setTema = (modus) => {
+    temaklasser(modus);
     try {
-      if (mork) localStorage.setItem(TEMA_HINT, morkere ? 'morkere' : 'mork');
+      if (modus !== 'av') localStorage.setItem(TEMA_HINT, modus);
       else localStorage.removeItem(TEMA_HINT);
     } catch {}
     oppdaterStiler();
   };
-  // morkModus: 'av', 'mork' eller 'morkere' (morktTema er med for eldre innstillinger)
-  const erMorkere = (v) => !!v.morktTema && v.morkModus === 'morkere';
+  // morkModus: 'av', 'mork' (Blå), 'gra' (Grå) eller 'morkere' (Svart) (morktTema er med for eldre innstillinger)
+  const temaModus = (v) => (!v.morktTema ? 'av' : ['gra', 'morkere'].includes(v.morkModus) ? v.morkModus : 'mork');
   const temaVerdi = { morktTema: false, morkModus: '' };
 
   // Mørk modus bygger på sidens standardtema. Har man valgt et annet tema
@@ -106,8 +110,7 @@
 
   try {
     const hint = localStorage.getItem(TEMA_HINT);
-    if (hint === 'mork' || hint === 'morkere') root.classList.add('nbx-tema-mork');
-    if (hint === 'morkere') root.classList.add('nbx-tema-morkere');
+    if (['mork', 'gra', 'morkere'].includes(hint)) temaklasser(hint);
   } catch {}
 
   // Julelogo i mørk modus (tema-mork.css følger klassen nbx-jul): i desember og frem til
@@ -648,7 +651,7 @@
     const { enabled } = v;
     setOn(enabled);
     Object.assign(temaVerdi, { morktTema: v.morktTema, morkModus: v.morkModus });
-    setTema(temaVerdi.morktTema, erMorkere(temaVerdi));
+    setTema(temaModus(temaVerdi));
     if (!enabled) return;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kjørAlle, { once: true });
     else kjørAlle();
@@ -660,7 +663,7 @@
       // Synkront, så liste.js (som lytter etterpå) måler bakgrunnen med riktig tema
       if (changes.morktTema) temaVerdi.morktTema = !!changes.morktTema.newValue;
       if (changes.morkModus) temaVerdi.morkModus = changes.morkModus.newValue || '';
-      setTema(temaVerdi.morktTema, erMorkere(temaVerdi));
+      setTema(temaModus(temaVerdi));
     }
     if (!changes.enabled) return;
     setOn(changes.enabled.newValue);

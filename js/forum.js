@@ -4,8 +4,6 @@
 // og sidevelgeren i en mer moderne stil (forum.css). Lister og oversikt bare på PC: på
 // mobil gjør mobil.js forumtabellene om til kort. Originalinnholdet (lenker, navn med
 // farge, bokmerke) flyttes, ikke kopieres, så sidens egne skript virker som før.
-// Valget «Forumet: Nytt / Vanlig» i popupen: med «Vanlig» ser forumet ut som på siden selv
-// (på PC; mobilvisningen er den samme uansett).
 
 (() => {
   'use strict';
@@ -13,40 +11,8 @@
   const root = document.documentElement;
   const påMobil = () => root.classList.contains('nbx-mobil');
 
-  // ---------- Nytt eller vanlig forum ----------
-  // «Vanlig» gjelder forumsidene på PC: emnelistene, forumoversikten, sidevelgerne, innleggene
-  // (lite bilde og brukerinfo på én linje, justeringer.css) og svarboksene står som på siden.
-  // Klassen nbx-forum-vanlig skrur av CSS-en, og skriptene her lar være å bygge om. Et hint i
-  // sidens localStorage gjør at klassen er på plass før siden tegnes (og før sidens eget skript
-  // måler innleggene). Bytter du i popupen, lastes forumsidene på nytt.
-  const api = NBX.api;
-  const HINT = 'nbx-forum';
-  // Telefon: samme test som mobil.js (der er mobilvisningen den samme uansett valg)
-  const telefon = Math.min(screen.width, screen.height) <= 600 && matchMedia('(pointer: coarse)').matches;
-  const gjelder = NBX.side === 'forums' && !telefon;
-  let vanlig = false;
-  const settVanlig = (v) => {
-    vanlig = !!v;
-    root.classList.toggle('nbx-forum-vanlig', vanlig && gjelder);
-    try {
-      if (vanlig) localStorage.setItem(HINT, 'vanlig');
-      else localStorage.removeItem(HINT);
-    } catch {}
-  };
-  try { settVanlig(localStorage.getItem(HINT) === 'vanlig'); } catch {}
-  const valg = (api?.storage?.local.get({ forumStil: 'nytt' }) ?? Promise.resolve({}))
-    .then((v) => { settVanlig(v.forumStil === 'vanlig'); return vanlig && gjelder; })
-    .catch(() => vanlig && gjelder);
-  const lastPåNytt = () => {
-    if (document.visibilityState === 'visible') location.reload();
-    else document.addEventListener('visibilitychange', lastPåNytt, { once: true });
-  };
-  api?.storage?.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !changes.forumStil) return;
-    const før = vanlig;
-    settVanlig(changes.forumStil.newValue === 'vanlig');
-    if (gjelder && vanlig !== før && root.classList.contains('nbx-on')) lastPåNytt();
-  });
+  // Kjøres rett etter de andre justeringene, så de finner sidens egne tabeller og felt først
+  const etterpå = (f) => { Promise.resolve().then(f); };
 
   // ---------- Tid og tall ----------
   // «2026-12-17 19:40:12» (norsk tid, slik siden skriver den) som «for 9 min siden»,
@@ -298,8 +264,7 @@
       sider: ['forums'],
       kjør() {
         if (påMobil()) return;
-        valg.then((v) => {
-          if (v) return;
+        etterpå(() => {
           for (const t of document.querySelectorAll('#content table.forumTable')) {
             emneliste(t);
             forumoversikt(t);
@@ -310,7 +275,7 @@
     {
       navn: 'Forumet: sidevelgeren',
       sider: ['forums'],
-      kjør() { valg.then((v) => { if (!v) sidevelgere(); }); },
+      kjør() { etterpå(sidevelgere); },
     },
     {
       // Bokmerkene er en emneliste som de andre, med avkrysningsboksene for «Slett» til høyre
@@ -318,8 +283,7 @@
       sider: ['forumbookmarks'],
       kjør() {
         if (påMobil()) return;
-        valg.then(() => {
-          if (vanlig) return;
+        etterpå(() => {
           for (const t of document.querySelectorAll('#content table.forumTable')) {
             const hode = [...t.rows].find((r) => r.querySelector('th'));
             if (!hode) continue;
@@ -338,7 +302,7 @@
     },
     {
       navn: 'Svarboksene vokser med teksten',
-      kjør() { valg.then((v) => { if (!v) svarbokser(); }); },
+      kjør() { etterpå(svarbokser); },
     },
   );
 })();

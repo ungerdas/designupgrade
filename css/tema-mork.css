@@ -3,15 +3,15 @@
    «Same'ish layout, a bit more modern/dark aesthetic. Feel free to improve
    or do whatever.»
    ------------------------------------------------------------
-   Lagt inn i Designupgrade («Mørk modus» i popupen: Mørk eller Enda mørkere):
+   Lagt inn i Designupgrade («Mørk modus» i popupen: Blå, Grå eller Svart):
    - alle regler gjelder bare når html har klassene nbx-on og nbx-tema-mork
      (:where() holder spesifisiteten lik originalen)
    - Google Fonts-importen er fjernet (ingen eksterne kall); Inter brukes hvis
      den finnes på maskinen, ellers Segoe UI / system-ui
    - logoen fra i.postimg.cc er byttet ut med sidens egen logo uten den
      blå bakgrunnen (bygd inn nederst i fila), og donérknappen har fått en
-     mørk utgave. «Enda mørkere» (klassen nbx-tema-morkere) har nesten svart
-     bakgrunn.
+     mørk utgave. «Svart» (klassen nbx-tema-morkere) har nesten svart
+     bakgrunn, og «Grå» (klassen nbx-tema-gra i tillegg) er den samme i mørkegrått.
    - noen bokser som temaet gjorde fullbredde, er smale og midtstilte som
      originalt (meldingsboksen, Topp 10, kunngjøringer, ønskelista, forumet),
      og søkeboksen, knappene og ikonene øverst er rettet. Se «Designupgrade:
@@ -2375,8 +2375,8 @@ html.nbx-on.nbx-tema-mork.nbx-jul #header_logo a:focus { background-image: var(-
   color: var(--text-muted);
 }
 
-/* ── Enda mørkere ─────────────────────────────────────────── */
-/* Valget «Enda mørkere» i popupen legger til klassen nbx-tema-morkere:
+/* ── Svart ────────────────────────────────────────────────── */
+/* Valget «Svart» i popupen legger til klassen nbx-tema-morkere:
    samme tema, men nesten svart og helt uten blått – lenker, knapper og
    markeringer er hvite, flatene nøytralt grå (fint på OLED). */
 html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere {
@@ -2439,9 +2439,12 @@ html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere input[type="reset"]:hover {
   opacity: 1;
 }
 /* Blåtoner som var skrevet rett inn i temaet */
-html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere table.vtable select:focus {
+html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere table.vtable :is(input[type="text"], input[type="password"], input[type="email"], textarea, select):focus {
   border-color: rgba(255, 255, 255, 0.45);
   background: rgba(255, 255, 255, 0.05);
+}
+html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere table.vtable :is(input[type="radio"], input[type="checkbox"]) {
+  accent-color: var(--accent);
 }
 html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere h1.quickreply:hover {
   border-color: rgba(255, 255, 255, 0.3);
@@ -2454,11 +2457,11 @@ html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.pager strong a:hover {
 html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.pager strong span {
   background: rgba(255, 255, 255, 0.12);
 }
-html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.pager strong.next a {
+html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.pager strong:is(.prev, .next) a {
   border-color: rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.05);
 }
-html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.pager strong.prev a:hover {
+html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.pager strong:is(.prev, .next) a:hover {
   border-color: rgba(255, 255, 255, 0.4);
   background: rgba(255, 255, 255, 0.1);
 }
@@ -2466,6 +2469,32 @@ html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.pager strong.prev a:hover
 html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere #header_toolbar #donate a[href*="donate.php"] img[src*="paypal3"] {
   background-image: url("data:image/png;base64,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");
 }
+/* ── Grå ──────────────────────────────────────────────────── */
+/* Valget «Grå» i popupen legger til klassen nbx-tema-gra sammen med
+   nbx-tema-morkere: de samme hvite lenkene, knappene og markeringene uten blått,
+   men flatene er mørkegrå i stedet for nesten svarte. */
+html:where(.nbx-on.nbx-tema-mork.nbx-tema-morkere).nbx-tema-gra {
+  --bg-page: #131316;
+  --bg-container: #1a1a1e;
+  --bg-panel: #232328;
+  --bg-panel-alt: rgba(255, 255, 255, 0.035);
+  --bg-input: #1e1e22;
+  --bg-hover: #2d2d33;
+  --bg-active: #3a3b42;
+  --bg-header: #161619;
+  --bg-header-grad: linear-gradient(180deg, #202024 0%, #161619 100%);
+  --accent-dim: #3a3b42;
+  --accent-glow: rgba(255, 255, 255, 0.14);
+  --border: #313138;
+  --border-bright: #45464e;
+  --text: #c9cbd1;
+  --text-muted: #8e9099;
+  --text-dim: #63656e;
+}
+html:where(.nbx-on.nbx-tema-mork.nbx-tema-morkere).nbx-tema-gra #sidebar ul li.title {
+  background: linear-gradient(90deg, #38393f 0%, #27272c 100%);
+}
+
 /* ── Loggen (log.php) ─────────────────────────────────────── */
 /* Siden fargelegger radene etter hendelse med lyse farger rett i
    style-attributtet (hvit, blå = lastet opp, rød = slettet, kaki = redigert).
@@ -2492,7 +2521,7 @@ html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere #header_toolbar #donate a[hre
 :where(html.nbx-on.nbx-tema-mork) tr.log_edited > td:first-child {
   box-shadow: inset 3px 0 0 var(--accent-yellow);
 }
-/* «Enda mørkere»: opplastet i grått og hvitt i stedet for blått */
+/* «Svart»: opplastet i grått og hvitt i stedet for blått */
 html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere tr.log_uploaded {
   background-color: rgba(255, 255, 255, 0.07) !important;
 }
@@ -2605,5 +2634,5 @@ html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere tr.log_uploaded {
 :where(html.nbx-on.nbx-tema-mork) div.codesub [style*="#0000bb" i] { color: #8fb0ff !important; }
 :where(html.nbx-on.nbx-tema-mork) div.codesub [style*="#007700"] { color: #6fd08c !important; }
 :where(html.nbx-on.nbx-tema-mork) div.codesub [style*="#dd0000" i] { color: #ff8a8a !important; }
-/* «Enda mørkere» er uten blått: navn og variabler i PHP-kode blir hvite */
+/* «Svart» er uten blått: navn og variabler i PHP-kode blir hvite */
 html:where(.nbx-on.nbx-tema-mork).nbx-tema-morkere div.codesub [style*="#0000bb" i] { color: var(--text-bright) !important; }

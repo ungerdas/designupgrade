@@ -89,8 +89,8 @@ html.nbx-on .avatar span.nbx-tom-nasjonalitet { display: none; }
    selv korte innlegg ble høye. Her står et lite, kvadratisk bilde og brukerinfoen som små
    felt (justeringer.js: «Brukerinfo som små felt») på én linje, og teksten får hele
    bredden. Sidens skript (setCommentHeight) setter en fast høyde på avataren og innlegget;
-   her bestemmer innholdet høyden. På mobil er det samme oppsett (mobil.css). «Forumet: Vanlig»
-   i popupen (klassen nbx-forum-vanlig, forum.js) gir sidens eget oppsett i forumet. */
+   her bestemmer innholdet høyden. På mobil er det samme oppsett (mobil.css). Klassen
+   nbx-forum-vanlig (sidens eget oppsett) settes ikke lenger, se forum.css. */
 html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) .wrapcomment:has(> div.avatar) {
   padding-top: 8px;
   padding-bottom: 8px;
@@ -154,7 +154,7 @@ html.nbx-on:not(.nbx-mobil, .nbx-forum-vanlig) .avatar .nbx-pstat img {
   vertical-align: -2px;
 }
 
-/* Tekst på knapper i aksentfargen: hvit, men mørk i «Enda mørkere», der aksenten er nesten hvit */
+/* Tekst på knapper i aksentfargen: hvit, men mørk i «Svart», der aksenten er nesten hvit */
 html.nbx-on { --nbx-knapptekst: #fff; }
 html.nbx-on.nbx-tema-mork.nbx-tema-morkere { --nbx-knapptekst: #0b0b0c; }
 

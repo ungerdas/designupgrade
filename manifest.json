@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Designupgrade",
-  "version": "3.23.0",
+  "version": "3.24.0",
   "description": "Små designjusteringer: plakat og handling fra TMDB, musikk- og spillcover, kortvisning med plakater, mørk modus og mobilvisning.",
   "icons": {
     "16": "icons/icon16.png",
@@ -83,6 +83,7 @@
         "js/liste.js",
         "js/karusell.js",
         "js/sok.js",
+        "js/sistesok.js",
         "js/feil.js",
         "js/stabsverktoy.js",
         "js/minetorrents.js",

@@ -411,16 +411,21 @@ html.nbx-tema-mork.nbx-mork .nbx-kort.nbx-hl:hover { background: color-mix(in sr
 html.nbx-tema-mork table.nbx-list tr.torrent_hl,
 html.nbx-tema-mork table.nbx-list tr.torrent_hl > td { background-color: color-mix(in srgb, #22c3d6 12%, var(--bg-panel, #1e2130)) !important; }
 html.nbx-tema-mork table.nbx-list tr.torrent_hl > td:first-child { box-shadow: inset 4px 0 0 #22c3d6; }
-/* «Enda mørkere» er uten blått: fremhevede kort blir lysere grå med hvit stripe, og FL-merket hvitt som knappene */
+/* «Svart» er uten blått: fremhevede kort blir lysere grå med hvit stripe, og FL-merket hvitt som knappene */
 html.nbx-tema-morkere.nbx-mork .nbx-kort.nbx-hl { background: #18181c; border-color: #3a3b42; box-shadow: inset 4px 0 0 #eceef2; }
 html.nbx-tema-morkere.nbx-mork .nbx-kort.nbx-hl:hover { background: #222227; border-color: #4a4b53; }
 html.nbx-tema-morkere.nbx-mork .nbx-kort-meta .nbx-fl b { background: #eceef2; color: #0b0c0f; }
 html.nbx-tema-morkere table.nbx-list tr.torrent_hl,
 html.nbx-tema-morkere table.nbx-list tr.torrent_hl > td { background-color: #18181c !important; }
 html.nbx-tema-morkere table.nbx-list tr.torrent_hl > td:first-child { box-shadow: inset 4px 0 0 #eceef2; }
+/* «Grå» (nbx-tema-gra i tillegg til nbx-tema-morkere): samme fremheving på lysere kort */
+html.nbx-tema-gra.nbx-mork .nbx-kort.nbx-hl { background: #2f2f36; border-color: #4f5059; }
+html.nbx-tema-gra.nbx-mork .nbx-kort.nbx-hl:hover { background: #38383f; border-color: #5f606a; }
+html.nbx-tema-gra table.nbx-list tr.torrent_hl,
+html.nbx-tema-gra table.nbx-list tr.torrent_hl > td { background-color: #2f2f36 !important; }
 html.nbx-tema-mork.nbx-mork .nbx-kort a.nbx-lastned { border-color: var(--accent-dim, #3a5cc4); background: var(--accent-dim, #3a5cc4); border-radius: var(--radius-sm, 3px); }
 html.nbx-tema-mork.nbx-mork .nbx-kort a.nbx-lastned:hover { background: var(--accent, #4e7cff); }
-/* «Enda mørkere» er uten blått: hvit «Last ned» med svart tekst, som knappene ellers */
+/* «Svart» er uten blått: hvit «Last ned» med svart tekst, som knappene ellers */
 html.nbx-tema-morkere.nbx-mork .nbx-kort a.nbx-lastned { background: #eceef2; border-color: #eceef2; color: #0b0c0f !important; }
 html.nbx-mork .nbx-godkj button.nbx-forkast { border-color: #ff8a8f; color: #ffb3b6; }
 html.nbx-mork .nbx-godkj button.nbx-forkast:hover { background: rgba(229, 72, 77, .2); }

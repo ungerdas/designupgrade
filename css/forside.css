@@ -1,8 +1,7 @@
 /* Designupgrade — forsiden (forside.js)
    To kolonner når det er plass (siste foruminnlegg og statistikken til venstre, kunngjøringen
    og avstemningen til høyre), ellers under hverandre. Panelene har samme kort-stil som
-   forumoversikten (variablene --nbx-f-* fra forum.css følger temaet). «Forsiden: Vanlig» i
-   popupen: forside.js bygger ikke om, og ingenting her gjelder. */
+   forumoversikten (variablene --nbx-f-* fra forum.css følger temaet). */
 
 /* Mens forsiden bygges om, er innholdet usynlig, så det gamle oppsettet ikke blinker forbi
    (forside.js viser det uansett etter 2,5 sekunder) */

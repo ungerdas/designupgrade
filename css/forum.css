@@ -2,7 +2,8 @@
    ---------------------------------------------------------------
    Emnelistene og forumoversikten (bare på PC, på mobil er de kort: mobil.css), sidevelgeren
    og svarboksene. Fargene følger temaet: lys modus har sidens egne farger, mørk modus
-   variablene fra tema-mork.css. «Forumet: Vanlig» i popupen gir klassen nbx-forum-vanlig. */
+   variablene fra tema-mork.css. Klassen nbx-forum-vanlig (sidens eget forum) settes
+   ikke lenger, men står igjen i reglene så valget er lett å legge inn igjen. */
 
 html.nbx-on {
   --nbx-f-linje: rgba(127, 127, 127, .24);

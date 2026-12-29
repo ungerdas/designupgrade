@@ -7,7 +7,6 @@
 // kort som kan skjules til det kommer en ny. Øverst står et søkefelt og karusellen (karusell.js).
 // Boksene flyttes, ikke kopieres, så sidens egne skript (skjul siste foruminnlegg, stemmingen)
 // virker som før, og bokser forsiden ikke kjenner, står under kolonnene i full bredde.
-// «Forsiden: Vanlig» i popupen gir sidens eget oppsett.
 
 (() => {
   'use strict';
@@ -17,46 +16,19 @@
   const påForsiden = NBX.side === 'index';
   const påMobil = () => root.classList.contains('nbx-mobil');
 
-  // ---------- Nytt eller vanlig ----------
+  // ---------- Til forsiden er bygd om ----------
   // Innholdet holdes usynlig til det er bygd om (forside.css), så det gamle oppsettet ikke
-  // blinker forbi. Et hint i sidens localStorage sier hva som gjelder før innstillingen er
-  // lest. Innholdet vises uansett etter 2,5 sekunder. Bytter du i popupen, lastes forsiden på nytt.
-  const HINT = 'nbx-forside';
-  let vanlig = false;
-  const settVanlig = (v) => {
-    vanlig = !!v;
-    root.classList.toggle('nbx-forside-ny', påForsiden && !vanlig);
-    try {
-      if (vanlig) localStorage.setItem(HINT, 'vanlig');
-      else localStorage.removeItem(HINT);
-    } catch {}
-  };
+  // blinker forbi. Det vises uansett etter 2,5 sekunder.
   const vis = () => root.classList.add('nbx-forside-klar');
   let ferdig = () => {};
   // Karusellen venter på denne: true når forsiden har fått det nye oppsettet
   NBX.forsideKlar = new Promise((ok) => { ferdig = ok; });
-  let valg = Promise.resolve(false);
   if (påForsiden) {
-    let hint = false;
-    try { hint = localStorage.getItem(HINT) === 'vanlig'; } catch {}
-    settVanlig(hint);
+    root.classList.add('nbx-forside-ny');
     setTimeout(vis, 2500);
-    valg = (api?.storage?.local.get({ forsideStil: 'nytt' }) ?? Promise.resolve({}))
-      .then((v) => { settVanlig(v.forsideStil === 'vanlig'); return !vanlig; })
-      .catch(() => !vanlig);
   } else {
     ferdig(false);
   }
-  const lastPåNytt = () => {
-    if (document.visibilityState === 'visible') location.reload();
-    else document.addEventListener('visibilitychange', lastPåNytt, { once: true });
-  };
-  api?.storage?.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !changes.forsideStil) return;
-    const før = vanlig;
-    settVanlig(changes.forsideStil.newValue === 'vanlig');
-    if (påForsiden && vanlig !== før && root.classList.contains('nbx-on')) lastPåNytt();
-  });
 
   // ---------- Hjelpere ----------
   const lag = (tag, klasse, ...innhold) => {
@@ -72,7 +44,8 @@
   // Ett søkefelt over karusellen for de samme søkene som står i sidemenyen: torrenter, ønsker,
   // forumet og medlemmer. Skjemaet sendes som sidens egne (GET, samme adresse og feltnavn som
   // skjemaene i sidemenyen), og torrentsøket tar også tmdb:603 og IMDb-nummer (sok.js).
-  // «/» hopper til feltet, og det du søkte i sist, huskes.
+  // «/» hopper til feltet, og det du søkte i sist, huskes. Tidligere søk vises under feltet
+  // (sistesok.js).
   const OMFANG = [
     { id: 'torrent', navn: 'Torrenter', skjema: 'Torrents', action: '/browse.php', felt: 'search', tekst: 'Søk etter torrenter …' },
     { id: 'onske', navn: 'Ønsker', skjema: 'Ønsker', action: '/requests.php', felt: 'search', tekst: 'Søk i ønskene …' },
@@ -120,6 +93,7 @@
       b.addEventListener('click', () => {
         velg(o.id, true);
         felt.focus();
+        NBX.visSisteSøk?.(felt);
       });
       return b;
     });
@@ -166,6 +140,7 @@
       e.preventDefault();
       felt.focus();
       felt.select();
+      NBX.visSisteSøk?.(felt);
     });
   }
 
@@ -486,13 +461,12 @@
     navn: 'Forsiden i nytt oppsett',
     sider: ['index'],
     kjør() {
-      valg.then((ny) => {
+      // Rett etter de andre justeringene, så de finner sidens egne bokser først
+      Promise.resolve().then(() => {
         let bygd = false;
-        if (ny) {
-          try { bygd = bygg(); } catch (e) { console.warn('[Designupgrade] forsiden', e); }
-          if (bygd) {
-            try { settInnSøk(); } catch (e) { console.warn('[Designupgrade] søkefeltet', e); }
-          }
+        try { bygd = bygg(); } catch (e) { console.warn('[Designupgrade] forsiden', e); }
+        if (bygd) {
+          try { settInnSøk(); } catch (e) { console.warn('[Designupgrade] søkefeltet', e); }
         }
         if (!bygd) root.classList.remove('nbx-forside-ny');
         ferdig(bygd);
