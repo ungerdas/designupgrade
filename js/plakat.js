@@ -3,7 +3,7 @@
 // 1) På torrentlister husker vi hvilken IMDb-id hver torrent har
 //    (detaljsiden viser den ikke).
 // 2) På detaljsiden vises en toppdel med plakat, tittel, år, status,
-//    rating, sjangre, ID-er og handling fra TMDB (krever TMDB-nøkkel).
+//    rating, sjangre, ID-er og handling fra TMDB.
 //    For enkeltepisoder (S05E10) også episodens tittel, sendedato og handling.
 //    En TMDB-lenke i beskrivelsen brukes først, så IMDb-id, så tittelen.
 //    Trailer (YouTube) og når neste episode kommer, hentes også fra TMDB.
@@ -192,7 +192,6 @@
 
     const plot = hero.querySelector('.nbx-hero-plot');
     if (f.overview) plot.textContent = f.overview;
-    else if (f.source === 'nokey') plot.innerHTML = '<span class="nbx-hint">Legg inn en TMDB-nøkkel i Designupgrade-popupen (verktøylinja) for å få plakat, handling, sjangre og status.</span>';
     else plot.remove();
   }
 

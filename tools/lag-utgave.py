@@ -14,18 +14,21 @@ GitHub (publiser.yml) kjører den slik:
 Utgaven er lik mappa, bortsett fra:
   • koden mellom «UTVIKLING START» og «UTVIKLING SLUTT» i js/background.js
     (automatisk omlasting fra mappen) er fjernet,
-  • tillatelsen «alarms» (som bare den trengte) er fjernet fra manifest.json, og
+  • tillatelsen «alarms» (som bare den trengte) er fjernet fra manifest.json,
+  • den felles TMDB-nøkkelen er satt inn i js/background.js når miljøvariabelen
+    TMDB_NOKKEL er satt (den ligger som hemmelighet på GitHub, ikke i koden), og
   • med --update-url får manifestet adressen Firefox sjekker for oppdateringer.
 Med: manifest.json og filene i css/, icons/, js/ og popup/ (ikke arkiv/, dist/, tools/ osv.).
 Alle filene i css/ og js/ må stå i manifest.json, ellers stopper den, så ingen blir glemt.
 """
-import argparse, json, pathlib, re, shutil, sys, zipfile
+import argparse, json, os, pathlib, re, shutil, sys, zipfile
 
 ROT = pathlib.Path(__file__).resolve().parent.parent
 # Mappene utvidelsen består av, og filtypene som blir med fra hver av dem
 MAPPER = {'css': {'.css'}, 'icons': {'.png', '.svg'}, 'js': {'.js'}, 'popup': {'.html', '.js'}}
 BAKGRUNN = 'js/background.js'
 MORK = 'css/tema-mork.css'
+TOM_NØKKEL = "const FELLES_NØKKEL = '';"
 
 
 CHROME_LES_MEG = """Designupgrade {versjon} for Google Chrome
@@ -36,8 +39,8 @@ Installere:
   2. Åpne chrome://extensions
   3. Skru på «Utviklermodus» (øverst til høyre).
   4. Klikk «Last inn upakket» og velg mappa med manifest.json.
-  5. Klikk på puslebrikken i verktøylinja, fest Designupgrade, klikk på D+ og
-     lim inn en gratis TMDB-nøkkel (themoviedb.org/settings/api).
+  5. Klikk på puslebrikken i verktøylinja og fest Designupgrade. Innstillingene
+     ligger bak D+-ikonet.
 
 Ny versjon: last ned den nyeste …-chrome.zip fra
   https://github.com/ungerdas/designupgrade/releases
@@ -85,6 +88,21 @@ def uten_utvikling(kode):
     return ny
 
 
+def med_nøkkel(kode):
+    """Setter inn TMDB-nøkkelen, som alle bruker."""
+    if kode.count(TOM_NØKKEL) != 1:
+        sys.exit(f'FELLES_NØKKEL skal stå tom i {BAKGRUNN}. Nøkkelen hører hjemme i TMDB_NOKKEL.')
+    nøkkel = os.environ.get('TMDB_NOKKEL', '').strip()
+    if not nøkkel:
+        if os.environ.get('GITHUB_ACTIONS'):  # aldri en publisert utgave uten nøkkel
+            sys.exit('TMDB_NOKKEL mangler. Den skal ligge som hemmelighet på GitHub, og publiser.yml må sende den hit.')
+        print('Merk: TMDB_NOKKEL er ikke satt, så denne utgaven får ikke plakater og handling fra TMDB.')
+        return kode
+    if not re.fullmatch(r'[0-9a-f]{32}', nøkkel):
+        sys.exit('TMDB_NOKKEL skal være «API Key» fra themoviedb.org: 32 tegn, bare 0-9 og a-f.')
+    return kode.replace(TOM_NØKKEL, f"const FELLES_NØKKEL = '{nøkkel}';")
+
+
 def innhold(update_url, chrome=False):
     """Gir (sti, bytes) for hver fil i utgaven."""
     manifest = json.loads((ROT / 'manifest.json').read_text(encoding='utf-8'))
@@ -103,7 +121,7 @@ def innhold(update_url, chrome=False):
     for sti in stier:
         data = (ROT / sti).read_bytes()
         if sti == BAKGRUNN:
-            data = uten_utvikling(data.decode('utf-8')).encode('utf-8')
+            data = med_nøkkel(uten_utvikling(data.decode('utf-8'))).encode('utf-8')
         elif chrome and sti == MORK:
             data = chrome_tema(data.decode('utf-8')).encode('utf-8')
         filer.append((sti, data))

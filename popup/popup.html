@@ -19,11 +19,13 @@
     input { width: 16px; height: 16px; accent-color: #496686; }
     p { margin: 10px 0 0; font-size: 11.5px; color: #6b7785; }
     h2 { margin: 14px 0 6px; font-size: 12px; color: #1d2733; }
+    details { margin-top: 14px; }
+    summary { font-size: 12px; font-weight: 700; color: #1d2733; cursor: pointer; }
     .row { display: flex; gap: 6px; }
-    #key { flex: 1; min-width: 0; padding: 5px 7px; border: 1px solid #c5ced8; border-radius: 4px; font: 12px ui-monospace, Consolas, monospace; }
     button { padding: 5px 9px; border: 1px solid #496686; border-radius: 4px; background: #496686; color: #fff; font: 600 12px system-ui, sans-serif; cursor: pointer; }
     button.ghost { background: #fff; color: #496686; }
-    #msg { min-height: 1.4em; margin-top: 5px; }
+    #msg { margin-top: 5px; }
+    #msg:empty { display: none; }
     #msg.ok { color: #1a7f37; } #msg.bad { color: #c62828; }
     a { color: #496686; }
     .om { font-size: 11px; }
@@ -41,10 +43,10 @@
       body { width: auto; min-width: 268px; padding: 16px 18px; font-size: 15px; }
       h1 { font-size: 17px; }
       h2 { margin-top: 18px; font-size: 14px; }
+      summary { padding: 6px 0; font-size: 14px; }
       input { width: 20px; height: 20px; }
       .seg { gap: 10px 18px; }
       label { min-height: 34px; }
-      #key { padding: 8px 9px; font-size: 16px; }
       button { padding: 8px 12px; font-size: 14px; }
       p, .om { font-size: 13px; }
     }
@@ -94,14 +96,12 @@
     <button id="gi-tilgang" style="margin-top:6px">Gi tilgang</button>
   </div>
 
-  <h2>TMDB-nøkkel (plakat og TMDB-søk)</h2>
-  <div class="row">
-    <input id="key" type="password" placeholder="API Key eller Read Access Token" autocomplete="off" spellcheck="false">
-    <button id="save">Lagre</button>
-  </div>
-  <p id="msg"></p>
-  <p>Gratis nøkkel: <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. Uten nøkkel vises ingen plakater.
-    <button id="clear" class="ghost" style="margin-top:6px">Tøm buffer</button></p>
+  <details id="feilsok">
+    <summary>Feilsøking</summary>
+    <p style="margin-top:6px">Feil plakat eller beskrivelse? Tøm bufferen, så hentes alt på nytt.</p>
+    <button id="clear" class="ghost" style="margin-top:6px">Tøm buffer</button>
+    <p id="msg"></p>
+  </details>
 
   <h2>Om</h2>
   <p class="om">Designupgrade henter titler, plakater og handling fra The Movie Database, cover og albuminfo for musikk fra Deezer og MusicBrainz, omslag og omtale for lydbøker og e-bøker fra Nasjonalbiblioteket, cover og omtale for spill fra Steam, og omslag og episodeinfo for podkaster fra Apple Podcasts, PodMe og Podimo.

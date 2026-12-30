@@ -307,10 +307,9 @@
   async function start() {
     if (aktiv || !visesHer() || !NBX.verktøy || document.readyState === 'loading') return;
     if (!document.documentElement.classList.contains('nbx-on')) return;
-    const { skjulKarusell, tmdbKey } = await api.storage.local.get({ skjulKarusell: false, tmdbKey: '' });
+    const { skjulKarusell } = await api.storage.local.get({ skjulKarusell: false });
     if (aktiv) return;
     if (skjulKarusell) return ikkeVist('skjult i popupen («Karusellen» er krysset av under «Skjul»)');
-    if (!String(tmdbKey || '').trim()) return ikkeVist('ingen TMDB-nøkkel i popupen'); // ingen bilder å vise
     // Forsiden: bare når den har fått det nye oppsettet («Forsiden: Nytt» i popupen)
     if (påForsiden() ? !(await NBX.forsideKlar) : !listeStart(null)) {
       if (påForsiden()) ikkeVist('forsiden har ikke det nye oppsettet');

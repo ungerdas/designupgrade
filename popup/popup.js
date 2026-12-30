@@ -5,9 +5,8 @@ const msg = (text, cls = '') => { $('msg').textContent = text; $('msg').classNam
 const box = $('enabled');
 const VALG = { kortStr: 'normal' };
 const skjulBokser = [...document.querySelectorAll('input[name="skjulSprak"]')];
-api.storage.local.get({ enabled: true, morktTema: false, morkModus: '', skjulSprak: [], skjulJulekalender: false, skjulKarusell: false, tmdbKey: '', ...VALG }).then((v) => {
-  const { enabled, tmdbKey } = v;
-  box.checked = enabled;
+api.storage.local.get({ enabled: true, morktTema: false, morkModus: '', skjulSprak: [], skjulJulekalender: false, skjulKarusell: false, ...VALG }).then((v) => {
+  box.checked = v.enabled;
   skjulBokser.forEach((b) => { b.checked = (v.skjulSprak || []).includes(b.value); });
   $('skjulJulekalender').checked = !!v.skjulJulekalender;
   $('skjulKarusell').checked = !!v.skjulKarusell;
@@ -17,8 +16,6 @@ api.storage.local.get({ enabled: true, morktTema: false, morkModus: '', skjulSpr
   for (const navn of Object.keys(VALG)) {
     document.querySelectorAll(`input[name="${navn}"]`).forEach((r) => { r.checked = r.value === v[navn]; });
   }
-  $('key').value = tmdbKey;
-  if (tmdbKey) msg('Nøkkel er lagret.', 'ok');
 });
 box.addEventListener('change', () => api.storage.local.set({ enabled: box.checked }));
 // Firefox gir ikke nye vertstillatelser ved oppdatering: knappen vises bare når de mangler
@@ -35,21 +32,14 @@ for (const navn of Object.keys(VALG)) {
 }
 $('ver').textContent = 'v' + api.runtime.getManifest().version;
 
-$('save').addEventListener('click', async () => {
-  const key = $('key').value.trim();
-  if (!key) {
-    await api.storage.local.set({ tmdbKey: '' });
-    msg('Nøkkel fjernet. Plakater og handling vises ikke.');
-    return;
-  }
-  msg('Tester nøkkelen …');
-  const r = await api.runtime.sendMessage({ type: 'tmdb-test', key }).catch(() => null);
-  if (r && r.ok) {
-    await api.storage.local.set({ tmdbKey: key });
-    msg('Nøkkelen virker og er lagret.', 'ok');
-  } else {
-    msg(r && r.status === 401 ? 'TMDB godtok ikke nøkkelen.' : 'Fikk ikke kontakt med TMDB. Prøv igjen.', 'bad');
-  }
+// Når «Feilsøking» åpnes, står det om TMDB svarer, så det er lett å se hvorfor plakater mangler
+$('feilsok').addEventListener('toggle', async () => {
+  if (!$('feilsok').open) return;
+  msg('Sjekker TMDB …');
+  const r = await api.runtime.sendMessage({ type: 'tmdb-test' }).catch(() => null);
+  if (r?.ok) msg('TMDB svarer som det skal.', 'ok');
+  else if (r?.mangler) msg('Denne utgaven mangler TMDB-nøkkel, så plakatene vises ikke.', 'bad');
+  else msg(r?.status === 401 ? 'TMDB godtar ikke nøkkelen lenger. Se etter en ny versjon av Designupgrade.' : 'Får ikke kontakt med TMDB akkurat nå.', 'bad');
 });
 
 $('clear').addEventListener('click', async () => {

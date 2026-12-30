@@ -5,7 +5,7 @@
 //   tmdb:tv:243518      serie   (tmdb:film:603 er film)
 //   en lenke fra themoviedb.org, f.eks. https://www.themoviedb.org/tv/243518-spillet
 //   tt30858486 eller en lenke fra imdb.com
-// TMDB-id-en gjøres om til IMDb-id hos TMDB (krever TMDB-nøkkel), og siden søkes med
+// TMDB-id-en gjøres om til IMDb-id hos TMDB, og siden søkes med
 // sitt eget «IMDb ID»-felt. Har tittelen ingen IMDb-id, søkes det på navnet i stedet.
 // I det avanserte søket på torrentlista står et «TMDB ID»-felt der «IMDb Rating» var.
 // Søkeboksen på torrentlista er ett panel i samme stil som karusellen og kortene
@@ -97,8 +97,8 @@
     let svar = null;
     try { svar = await api.runtime.sendMessage({ type: 'tmdb-id', kind: ref.kind, id: ref.id }); } catch { svar = null; }
     if (!svar) return melding(anker, 'Fikk ikke svar fra Designupgrade. Last siden på nytt og prøv igjen.', true);
-    if (svar.source === 'nokey') return melding(anker, 'Søk med TMDB-id krever en TMDB-nøkkel. Legg den inn i Designupgrade-popupen.', true);
-    if (svar.source === 'badkey') return melding(anker, 'TMDB godtok ikke nøkkelen. Sjekk den i Designupgrade-popupen.', true);
+    if (svar.source === 'nokey') return melding(anker, 'Denne utgaven av Designupgrade mangler TMDB-nøkkel, så søk med TMDB-id virker ikke.', true);
+    if (svar.source === 'badkey') return melding(anker, 'TMDB godtok ikke nøkkelen. Se etter en ny versjon av Designupgrade.', true);
     const treff = svar.treff || [];
     if (!treff.length) {
       const hva = ref.kind ? TYPENAVN[ref.kind] : 'film eller serie';

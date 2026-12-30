@@ -12,10 +12,12 @@ Alt kan skrus av med ett klikk.
 
 ## Installere
 
-1. Last ned fra [siste utgivelse](https://github.com/ungerdas/designupgrade/releases/latest):
-   - **Firefox** (142 eller nyere, PC): dra `.xpi`-fila inn i Firefox. Den oppdaterer seg selv.
-   - **Chrome:** pakk ut `-chrome.zip`-fila og følg `LES-MEG.txt` i den.
-2. Hent en gratis nøkkel på [themoviedb.org](https://www.themoviedb.org/settings/api), klikk på D+-ikonet og lim den inn.
+Last ned fra [siste utgivelse](https://github.com/ungerdas/designupgrade/releases/latest):
+
+- **Firefox** (142 eller nyere, PC): dra `.xpi`-fila inn i Firefox. Den oppdaterer seg selv.
+- **Chrome:** pakk ut `-chrome.zip`-fila og følg `LES-MEG.txt` i den.
+
+Innstillingene ligger bak D+-ikonet.
 
 ## Personvern
 

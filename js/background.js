@@ -1,6 +1,5 @@
 // Designupgrade — bakgrunn (Firefox)
-// 1) Henter plakat og handling fra TMDB med brukerens egen nøkkel, og husker
-//    svaret i 30 dager.
+// 1) Henter plakat og handling fra TMDB, og husker svaret i 30 dager.
 // 2) Henter cover og albuminfo for musikk fra Deezer (og MusicBrainz), uten nøkkel.
 // 3) Henter omslag, omtale og oppleser for lydbøker fra Nasjonalbiblioteket, uten nøkkel.
 // 4) Henter cover, omtale og stikkord for spill fra Steam-butikken, uten nøkkel.
@@ -23,19 +22,18 @@ const STATUS = {
   Released: '', 'Post Production': 'Etterarbeid', Rumored: 'Ryktet',
 };
 
-async function getKey() {
-  const { tmdbKey } = await api.storage.local.get({ tmdbKey: '' });
-  return (tmdbKey || '').trim();
-}
+// Nøkkelen alle bruker. Her skal den stå tom: koden ligger åpent på GitHub, så
+// tools/lag-utgave.py setter den inn i den ferdige utgaven.
+const FELLES_NØKKEL = '';
+
+// Tom bare når mappa kjøres rett fra koden. Da spørres ikke TMDB om noe.
+const getKey = async () => FELLES_NØKKEL;
 
 async function tmdb(path, key, params = {}) {
   const url = new URL(TMDB_API + path);
-  const headers = { accept: 'application/json' };
-  // v4 «Read Access Token» er en lang JWT; v3 «API Key» er 32 tegn
-  if (key.length > 40) headers.Authorization = 'Bearer ' + key;
-  else url.searchParams.set('api_key', key);
+  url.searchParams.set('api_key', key);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, { headers });
+  const res = await fetch(url, { headers: { accept: 'application/json' } });
   if (!res.ok) {
     const err = new Error('TMDB ' + res.status);
     err.status = res.status;
@@ -1918,9 +1916,9 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
     finnTmdbId(msg).then(reply, (e) => reply({ error: String(e), treff: [] }));
     return true;
   }
-  if (msg?.type === 'tmdb-test') {
-    tmdb('/configuration', String(msg.key || '').trim())
-      .then(() => reply({ ok: true }), (e) => reply({ ok: false, status: e.status || 0 }));
+  if (msg?.type === 'tmdb-test') { // popupen: svarer TMDB, og godtar den nøkkelen?
+    (FELLES_NØKKEL ? tmdb('/configuration', FELLES_NØKKEL) : Promise.reject(new Error('Ingen nøkkel')))
+      .then(() => reply({ ok: true }), (e) => reply({ ok: false, status: e.status || 0, mangler: !FELLES_NØKKEL }));
     return true;
   }
   if (msg?.type === 'tom-buffer') {
@@ -1934,7 +1932,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
   return false;
 });
 
-// Rydd bort lagring fra den gamle 2.x-versjonen (temaet), men behold TMDB-nøkkelen
+// Rydd bort lagring som ikke brukes lenger
 const eldreEnn = (v, mål) => {
   const a = String(v || '').split('.').map((x) => parseInt(x, 10) || 0);
   const b = mål.split('.').map(Number);
@@ -1947,8 +1945,9 @@ async function ryddGammelt(forrige) {
   // ved oppdatering fra en slik versjon: før ble de slettet ved hver oppdatering, og da søkte
   // torrentsiden etter IMDb-id-en på nytt for hver torrent uten.
   const fraGammel = !!forrige && eldreEnn(forrige, '3.7.3');
-  // «visning» (kort eller tabell) er fjernet i 3.13.0: torrentlistene er alltid kort
-  const old = Object.keys(all).filter((k) => /^(meta|tmdb|imdb):/.test(k) || (fraGammel && k.startsWith('i:') && all[k] === '-') || k === 'spraakHeleSiden' || k === 'visning');
+  // «visning» (kort eller tabell) er fjernet i 3.13.0: torrentlistene er alltid kort. Egen TMDB-nøkkel
+  // («tmdbKey») er fjernet i 3.26.0: alle bruker den samme.
+  const old = Object.keys(all).filter((k) => /^(meta|tmdb|imdb):/.test(k) || (fraGammel && k.startsWith('i:') && all[k] === '-') || k === 'spraakHeleSiden' || k === 'visning' || k === 'tmdbKey');
   if (old.length) await api.storage.local.remove(old);
   try { await api.storage.sync.clear(); } catch { /* ikke brukt lenger */ }
 }
