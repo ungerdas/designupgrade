@@ -1,0 +1,128 @@
+/* Designupgrade — toppfeltet (toppfelt.js)
+   ---------------------------------------------------------------
+   Toppfeltet på PC med alt på én linje: logoen til venstre som på siden, og donér-knappen,
+   tallene, ikonene og navnet til høyre. Klassen nbx-toppfelt settes i sidens standardtema og i mørk modus;
+   uten den ser toppfeltet ut som på siden selv. */
+
+/* Lagt til av toppfelt.js, vises bare i det nye toppfeltet */
+.nbx-topp-doner { display: none; }
+
+html.nbx-on.nbx-toppfelt {
+  --nbx-tp-tekst: #fff;
+  --nbx-tp-svak: rgba(255, 255, 255, .7);
+  --nbx-tp-linje: rgba(255, 255, 255, .2);
+  --nbx-tp-flis: rgba(255, 255, 255, .1);
+  --nbx-tp-flis-over: rgba(255, 255, 255, .2);
+}
+html.nbx-on.nbx-toppfelt.nbx-tema-mork {
+  --nbx-tp-tekst: var(--text);
+  --nbx-tp-svak: var(--text-muted);
+  --nbx-tp-linje: var(--border-bright);
+  --nbx-tp-flis: rgba(255, 255, 255, .05);
+  --nbx-tp-flis-over: var(--bg-hover);
+}
+
+/* ---------- Linja til høyre ----------
+   Hilsenen, tallene og ikonene ligger i to bokser inni hverandre; de boksene «forsvinner»
+   (display: contents), så alt står på samme linje. */
+html.nbx-on.nbx-toppfelt #header_toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  left: 440px; /* logoen */
+  right: 14px;
+  width: auto;
+  height: 100px;
+}
+html.nbx-on.nbx-toppfelt #header_toolbar :is(#inner_toolbar, #userinfo) { display: contents; }
+html.nbx-on.nbx-toppfelt #header_toolbar :is(#donate, #connectable, #icons, .nbx-topp-tall, .nbx-topp-hilsen) { position: static; flex: none; }
+html.nbx-on.nbx-toppfelt #header_toolbar :is(#date, #userinfo > br, .nbx-topp-fyll, #connectable.nbx-tom) { display: none; }
+
+/* Tallene: overskriften over verdien, med en tynn strek mellom */
+html.nbx-on.nbx-toppfelt .nbx-topp-tall { display: flex; }
+html.nbx-on.nbx-toppfelt .nbx-topp-felt {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px;
+  border-left: 1px solid var(--nbx-tp-linje);
+  text-align: left;
+  white-space: nowrap;
+}
+html.nbx-on.nbx-toppfelt .nbx-topp-felt:first-child { border-left: 0; }
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-navn {
+  color: var(--nbx-tp-svak) !important; /* siden har fargen med !important */
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: .05em;
+  line-height: 13px;
+  text-transform: uppercase;
+}
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-verdi {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 17px;
+}
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-verdi > :not(#ratio) { color: var(--nbx-tp-tekst); text-decoration: none; }
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-verdi > a:hover { text-decoration: underline; }
+
+/* Donér-knappen i stedet for bildet */
+html.nbx-on.nbx-toppfelt #donate.nbx-topp-har > :is(img, b),
+html.nbx-on.nbx-toppfelt #donate.nbx-topp-har > a > img { display: none; }
+html.nbx-on.nbx-toppfelt #donate.nbx-topp-har > a { display: block; text-decoration: none; }
+html.nbx-on.nbx-toppfelt .nbx-topp-doner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--nbx-tp-linje);
+  border-radius: 7px;
+  background: var(--nbx-tp-flis);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  transition: background-color .12s;
+}
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-ord { color: var(--nbx-tp-tekst); }
+html.nbx-on.nbx-toppfelt #donate.nbx-topp-har > a:is(:hover, :focus-visible) .nbx-topp-doner { background: var(--nbx-tp-flis-over); }
+html.nbx-on.nbx-toppfelt .nbx-topp-doner svg { flex: none; width: 13px; height: 13px; fill: #ff6b7a; }
+
+/* Vises bare når siden har noe å si om tilkoblingen */
+html.nbx-on.nbx-toppfelt #header_toolbar #connectable { max-width: 170px; font-size: 12px; line-height: 15px; text-align: right; }
+
+/* Ikonene */
+html.nbx-on.nbx-toppfelt #header_toolbar #icons { display: flex; align-items: center; gap: 8px; }
+html.nbx-on.nbx-toppfelt #header_toolbar #icons a.icon { float: none; flex: none; margin: 0; }
+
+/* Navnet og «Logg ut» helt til høyre */
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-hilsen {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 140px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+/* Navnet med stjernen (og andre merker) på samme linje */
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-hvem { display: flex; align-items: center; gap: 3px; max-width: 100%; }
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-hvem > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-hvem b a { color: var(--nbx-tp-tekst); font-weight: 600; text-decoration: none; }
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-hvem img { flex: none; max-height: 14px; vertical-align: -1px; }
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-hilsen > a { color: var(--nbx-tp-svak); font-size: 11.5px; text-decoration: none; }
+html.nbx-on.nbx-toppfelt #header_toolbar .nbx-topp-hilsen a:hover { color: var(--nbx-tp-tekst); text-decoration: underline; }
+
+/* Varsellista åpner seg rett under ikonene */
+html.nbx-on.nbx-toppfelt #header_toolbar #notificationList { top: 77px; right: 0; z-index: 1000; }
+
+/* ---------- Trangt ved siden av logoen (toppfelt.js) ----------
+   Først litt tettere, og så to linjer: tallene øverst, ikonene og navnet under */
+html.nbx-on.nbx-toppfelt #header_toolbar[data-nbx-trang] { gap: 10px; }
+html.nbx-on.nbx-toppfelt #header_toolbar[data-nbx-trang="1"] .nbx-topp-felt { padding: 0 8px; }
+html.nbx-on.nbx-toppfelt #header_toolbar[data-nbx-trang="2"] { flex-wrap: wrap; align-content: center; gap: 7px 14px; }
+html.nbx-on.nbx-toppfelt #header_toolbar[data-nbx-trang="2"]::after { content: ""; order: 1; flex: 0 0 100%; height: 0; } /* linjeskiftet */
+html.nbx-on.nbx-toppfelt #header_toolbar[data-nbx-trang="2"] #icons { order: 2; }
+html.nbx-on.nbx-toppfelt #header_toolbar[data-nbx-trang="2"] .nbx-topp-hilsen { order: 3; }
+html.nbx-on.nbx-toppfelt #header_toolbar[data-nbx-trang="2"] #notificationList { top: 99px; }

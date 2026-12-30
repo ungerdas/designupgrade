@@ -227,7 +227,7 @@ html.nbx-on:not(.nbx-mobil) #menu[data-nbx-meny] > ul > li > a {
   gap: 7px;
   height: auto;
   padding: 5px 13px;
-  border-radius: 999px;
+  border-radius: 7px;
   color: inherit;
   font-size: 12px;
   font-weight: 500;

@@ -509,7 +509,8 @@ html.nbx-on.nbx-mobil .wrapcomment div.avatar {
   border-right: 0;
   border-bottom: 1px solid rgba(127, 127, 127, .25);
 }
-html.nbx-on.nbx-mobil .wrapcomment div.avatar > a { flex: none; }
+html.nbx-on.nbx-mobil .wrapcomment div.avatar > a { flex: none; line-height: 0; }
+html.nbx-on.nbx-mobil .wrapcomment div.avatar > a > br { display: none; } /* ga en tom linje under bildet */
 html.nbx-on.nbx-mobil .avatar img.avatar {
   width: 44px;
   height: 44px;

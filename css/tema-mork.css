@@ -2126,6 +2126,92 @@ html:where(.nbx-on.nbx-tema-mork),
 :where(html.nbx-on.nbx-tema-mork) .contentbox > .contentbox.wrapcomment {
   padding-left: 10px;
 }
+/* ── Overskrift og boks henger sammen ─────────────────────── */
+/* En overskrift (h1) med en boks rett under er ett kort: runde hjørner øverst på overskriften
+   og nederst på boksen, med en tynn strek mellom. Boksen var rund på alle kanter, så den så
+   løs ut. Er boksen skjult, beholder overskriften hjørnene sine. */
+:where(html.nbx-on.nbx-tema-mork) h1:not(.quickreply, .nbx-kkort > h1):has(+ .contentbox:not([style*="display: none"], [style*="display:none"])) {
+  border-radius: 12px 12px 0 0;
+}
+:where(html.nbx-on.nbx-tema-mork) h1:not(.quickreply) + .contentbox {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+/* Ønskesiden: overskriften over søkeboksen er skjult */
+:where(html.nbx-on.nbx-tema-mork) div[style*="width: 300px"] > h1:not(.quickreply) + .contentbox {
+  border-radius: 12px;
+}
+/* Litt mer luft fra en boks til neste overskrift, så det er tydelig hva som hører sammen */
+:where(html.nbx-on.nbx-tema-mork) .contentbox + h1:not(.quickreply, .comment) {
+  margin-top: 12px;
+}
+/* Innlegg og kommentarer: hodet, infolinja (bilde og tall) og teksten er ett kort. Feltene går helt
+   ut til kantene med en tynn strek mellom, og bare selve kortet har runde hjørner. Uleste og skjulte
+   innlegg kan ligge i en egen div (.unread/.removed). */
+:where(html.nbx-on.nbx-tema-mork) h1.comment:not(.nbx-kkort > h1):has(+ .contentbox.wrapcomment, + div > .contentbox.wrapcomment:first-child) {
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+}
+:where(html.nbx-on.nbx-tema-mork) h1.comment + div > .contentbox.wrapcomment:first-child {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+:where(html.nbx-on.nbx-tema-mork) :is(.contentbox.wrapcomment, .unread, .removed) + h1.comment:not(.nbx-kkort > h1),
+:where(html.nbx-on.nbx-tema-mork) :is(.flexi:not(.nbx-kkort), .contentbox.wrapcomment, .unread, .removed) + :is(.flexi, .unread, .removed) > h1.comment:first-child {
+  margin-top: 12px;
+}
+/* Navnet, bildet og teksten står på linje */
+html.nbx-on.nbx-tema-mork h1.comment:not(.nbx-kkort > h1) {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+html.nbx-on.nbx-tema-mork.nbx-mobil h1.comment:not(.nbx-kkort > h1) {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+html.nbx-on.nbx-tema-mork .contentbox.wrapcomment:not(.nbx-uten-info):has(> .contentbox.avatar) {
+  padding: 0;
+}
+html.nbx-on.nbx-tema-mork .contentbox.wrapcomment > .contentbox:is(.avatar, .comment) {
+  border: 0;
+  border-radius: 0;
+}
+html.nbx-on.nbx-tema-mork .contentbox.wrapcomment:not(.nbx-uten-info) > .contentbox.avatar {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: none;
+}
+html.nbx-on.nbx-tema-mork .contentbox.wrapcomment:not(.nbx-uten-info) > .contentbox.comment {
+  padding: 10px 14px 12px;
+}
+html.nbx-on.nbx-tema-mork.nbx-mobil .contentbox.wrapcomment:not(.nbx-uten-info) > .contentbox:is(.avatar, .comment) {
+  padding: 8px 10px;
+}
+/* Hurtigsvaret når det er åpent */
+:where(html.nbx-on.nbx-tema-mork) h1.quickreply:has(+ .contentbox.quickreply:not([style*="display: none"], [style*="display:none"])) {
+  border-bottom-color: transparent;
+  border-radius: 8px 8px 0 0;
+}
+/* Sidens egen søkeboks (mobil): flere bokser i et skjema under overskriften */
+:where(html.nbx-on.nbx-tema-mork) h1.searchbox:has(+ form > .contentbox.searchbox) {
+  border-radius: 12px 12px 0 0;
+}
+:where(html.nbx-on.nbx-tema-mork) h1.searchbox + form > .contentbox.searchbox {
+  border-radius: 0;
+}
+:where(html.nbx-on.nbx-tema-mork) h1.searchbox + form > .contentbox.searchbox:last-of-type {
+  border-radius: 0 0 12px 12px;
+}
+/* Bokser siden selv har satt sammen (den nederste er uten kant øverst) */
+:where(html.nbx-on.nbx-tema-mork) .contentbox:has(+ .contentbox[style*="border-top"]) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+:where(html.nbx-on.nbx-tema-mork) .contentbox + .contentbox[style*="border-top"] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
 /* Links (Alle ønsker / Skjul oppfylte) */
 :where(html.nbx-on.nbx-tema-mork) .contentbox a {
   font-size: 12px;

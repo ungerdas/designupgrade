@@ -683,7 +683,12 @@
     const linje = document.createElement('div');
     linje.className = 'nbx-sorter';
     linje.innerHTML = '<span>Sorter:</span>';
+    // «Dato» og «Aktiv tid» sorterer på det samme, så bare den første tas med
+    const brukt = new Set();
     for (const l of lenker) {
+      const nøkkel = new URLSearchParams((l.getAttribute('href') || '').split('?')[1]).get('sort');
+      if (brukt.has(nøkkel)) continue;
+      brukt.add(nøkkel);
       const a = document.createElement('a');
       a.href = l.getAttribute('href');
       a.textContent = celle(l).replace(/[()]/g, '');
