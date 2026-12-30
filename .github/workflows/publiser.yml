@@ -20,8 +20,9 @@
 # (så de ikke ligger åpent i repoet), og commit-meldingen blir versjonsnotatet.
 # Når utgivelsen er ferdig, slettes eldre kjøringer, så bare den siste ligger under Actions.
 #
-# Krever hemmelighetene AMO_JWT_ISSUER og AMO_JWT_SECRET, og helst AMO_NOTATER
-# (Settings → Secrets and variables → Actions).
+# Krever hemmelighetene AMO_JWT_ISSUER, AMO_JWT_SECRET og TMDB_NOKKEL, og helst AMO_NOTATER
+# (Settings → Secrets and variables → Actions). TMDB_NOKKEL er den felles nøkkelen til The Movie
+# Database («API Key», 32 tegn). Den settes inn i utgavene når de bygges, og står ikke i koden.
 name: Publiser
 
 on:
@@ -86,10 +87,30 @@ jobs:
             exit 1
           fi
 
+      # Stopper før noe sendes hvis nøkkelen mangler eller TMDB ikke godtar den
+      - name: Sjekk TMDB-nøkkelen
+        if: steps.v.outputs.ny == 'ja'
+        env:
+          TMDB_NOKKEL: ${{ secrets.TMDB_NOKKEL }}
+        run: |
+          if [ -z "$TMDB_NOKKEL" ]; then
+            echo "::error::Mangler TMDB_NOKKEL under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          # Adressen leses fra standard inn, så nøkkelen ikke står i kommandoen
+          KODE=$(printf 'url = "https://api.themoviedb.org/3/configuration?api_key=%s"\n' "$TMDB_NOKKEL" \
+            | curl -s -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 -K - || true)
+          case "$KODE" in
+            200) echo "TMDB godtar nøkkelen." ;;
+            401) echo "::error::TMDB godtar ikke nøkkelen i TMDB_NOKKEL."; exit 1 ;;
+            *) echo "::warning::Fikk ikke sjekket nøkkelen hos TMDB (svar: $KODE). Fortsetter likevel." ;;
+          esac
+
       - name: Bygg utgaven
         if: steps.v.outputs.ny == 'ja'
         env:
           KANAL: ${{ steps.v.outputs.kanal }}
+          TMDB_NOKKEL: ${{ secrets.TMDB_NOKKEL }}
         run: |
           # Selvdistribuert får adressen til updates.json i manifestet. AMO godtar den ikke
           # på offentlige utvidelser, der oppdaterer Mozilla selv.
@@ -185,7 +206,7 @@ jobs:
             cat melding.txt; echo; echo
             if [ "$KANAL" = "unlisted" ]; then
               echo "**Firefox:** last ned **$XPI** under og dra fila inn i Firefox (142 eller nyere, PC)."
-              echo "Den erstatter en eldre versjon, og TMDB-nøkkelen og innstillingene blir med."
+              echo "Den erstatter en eldre versjon, og innstillingene blir med."
               echo "Fra og med 3.11.0 oppdaterer Firefox utvidelsen av seg selv når det kommer en ny versjon."
             else
               echo "**Firefox:** oppdateres automatisk fra Mozillas utvidelsesside når Mozilla har godkjent versjonen."
@@ -230,7 +251,8 @@ jobs:
         if: steps.v.outputs.ny == 'ja'
         continue-on-error: true
         run: |
-          gh run list --workflow publiser.yml --status completed --limit 500 --json databaseId --jq '.[].databaseId' > eldre.txt
+          # Uten --status: GitHub utelater av og til en ferdig kjøring fra den lista
+          gh run list --workflow publiser.yml --limit 500 --json databaseId --jq '.[].databaseId' > eldre.txt
           while read -r id; do
             [ "$id" = "$GITHUB_RUN_ID" ] && continue
             gh run delete "$id" < /dev/null || echo "::warning::Fikk ikke slettet kjøring $id"
