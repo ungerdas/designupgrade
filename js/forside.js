@@ -44,8 +44,7 @@
   // Ett søkefelt over karusellen for de samme søkene som står i sidemenyen: torrenter, ønsker,
   // forumet og medlemmer. Skjemaet sendes som sidens egne (GET, samme adresse og feltnavn som
   // skjemaene i sidemenyen), og torrentsøket tar også tmdb:603 og IMDb-nummer (sok.js).
-  // «/» hopper til feltet, og det du søkte i sist, huskes. Tidligere søk vises under feltet
-  // (sistesok.js).
+  // «/» hopper til feltet, og det du søkte i sist, huskes.
   const OMFANG = [
     { id: 'torrent', navn: 'Torrenter', skjema: 'Torrents', action: '/browse.php', felt: 'search', tekst: 'Søk etter torrenter …' },
     { id: 'onske', navn: 'Ønsker', skjema: 'Ønsker', action: '/requests.php', felt: 'search', tekst: 'Søk i ønskene …' },
@@ -93,7 +92,6 @@
       b.addEventListener('click', () => {
         velg(o.id, true);
         felt.focus();
-        NBX.visSisteSøk?.(felt);
       });
       return b;
     });
@@ -140,7 +138,6 @@
       e.preventDefault();
       felt.focus();
       felt.select();
-      NBX.visSisteSøk?.(felt);
     });
   }
 

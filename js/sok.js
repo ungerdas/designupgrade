@@ -17,6 +17,9 @@
   const NBX = (globalThis.NBX = globalThis.NBX || { liste: [] });
   const api = globalThis.browser ?? globalThis.chrome;
 
+  // 3.24.0 og 3.25.0 husket de siste søkene. Det er tatt bort, og søkene som ble lagret, slettes her.
+  try { localStorage.removeItem('nbx-siste-sok'); } catch { /* lagring utilgjengelig */ }
+
   const TYPE = { movie: 'movie', film: 'movie', tv: 'tv', serie: 'tv', series: 'tv' };
   const TYPENAVN = { movie: 'film', tv: 'serie' };
 
