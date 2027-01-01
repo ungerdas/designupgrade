@@ -11,6 +11,19 @@
    Nye justeringer legges under denne kommentaren.
    --------------------------------------------------------------- */
 
+/* Logoen i lyst tema når siden fortsatt har julelogo utenom desember (justeringer.js setter
+   klassen nbx-jul-over): sidens egen vanlige logo. De mørke temaene har sin i tema-mork.css. */
+html.nbx-on.nbx-jul-over:not(.nbx-tema-mork) #header_logo a {
+  background-image: url("https://norbits.net/themes/default/gfx/misc/logof1.png") !important;
+}
+html.nbx-on.nbx-jul-over:not(.nbx-tema-mork) #header_logo a:hover,
+html.nbx-on.nbx-jul-over:not(.nbx-tema-mork) #header_logo a:focus {
+  background-image: url("https://norbits.net/themes/default/gfx/misc/logof1h.png") !important;
+}
+
+/* Snøen på forsiden (sidens snowflakes.js) hører også til i desember, som julelogoen */
+html.nbx-on:not(.nbx-jul) #flake { display: none !important; }
+
 /* Beskrivelsen på torrentsiden: samme størrelse og linjeavstand som i mørk
    modus (12px, 1,5), litt lettere å lese enn sidens 8pt. */
 html.nbx-on li.item > span[style*="monospace"] {

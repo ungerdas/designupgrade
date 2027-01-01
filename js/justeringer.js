@@ -113,14 +113,22 @@
     if (['mork', 'gra', 'morkere'].includes(hint)) temaklasser(hint);
   } catch {}
 
-  // Julelogo i mørk modus (tema-mork.css følger klassen nbx-jul): i desember og frem til
-  // trettende, og ellers når siden selv viser julelogoen sin (logof1_jul.jpg o.l.)
-  const idag = new Date();
-  if (idag.getMonth() === 11 || (idag.getMonth() === 0 && idag.getDate() <= 6)) root.classList.add('nbx-jul');
-  document.addEventListener('DOMContentLoaded', () => {
-    const logo = document.querySelector('#header_logo a');
-    if (logo && /_jul\./i.test(getComputedStyle(logo).backgroundImage)) root.classList.add('nbx-jul');
-  }, { once: true });
+  // Julelogo bare i desember. De mørke temaene har sin egen (tema-mork.css følger klassen nbx-jul),
+  // og i lyst tema er det sidens. Siden lar gjerne sin stå en stund etter nyttår, og da viser lyst
+  // tema den vanlige logoen likevel (justeringer.css følger klassen nbx-jul-over). Regelen til siden
+  // ligger i <style> i <head>, så den er funnet før siden tegnes.
+  if (new Date().getMonth() === 11) root.classList.add('nbx-jul');
+  else {
+    const sidenHarJulelogo = () => [...document.querySelectorAll('head style')].some((s) => {
+      const t = s.dataset.nbxOriginal ?? s.textContent;
+      return /#header_logo[^{}]*\{[^{}]*\/logof1_jul\./.test(t) && t.match(TEMA_RE)?.[2].toLowerCase() === 'default';
+    });
+    const se = () => { if (sidenHarJulelogo()) root.classList.add('nbx-jul-over'); return !!document.body; };
+    if (!se()) {
+      const logovakt = new MutationObserver(() => { if (se()) logovakt.disconnect(); });
+      logovakt.observe(root, { childList: true, subtree: true });
+    }
+  }
 
   // Tekst som er UTF-8, men er lest som noe annet. Malene (ajax.php?a=tpl) leses som
   // ISO-8859-1/windows-1252 («fÃ¥tt» → «fått»). Filer, Alternativer og peers på torrentsiden

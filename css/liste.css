@@ -600,7 +600,7 @@ html.nbx-skjul-fi .nbx-vis-skjulte > [data-nbx-sprak~="fi"] {
 .nbx-skjult-info[hidden] { display: none; }
 
 /* Julekalenderen øverst på torrentlista (#details)
-   «Skjul julekalenderen» i popupen setter nbx-skjul-julekalender på <html>. I jula (nbx-jul, fra
+   «Skjul julekalenderen» i popupen setter nbx-skjul-julekalender på <html>. I desember (nbx-jul, fra
    justeringer.js) skjules boksen med en gang, så den ikke blinker. Har den noe annet enn
    julekalenderen, setter liste.js data-nbx-annet, og da skjules bare julekalender-delen
    (nbx-julekalender). Resten av året vises boksen som vanlig. */
